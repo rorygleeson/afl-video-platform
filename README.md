@@ -2,6 +2,10 @@
 
 **Turn a selfie into your own AI-generated AFL Grand Final highlight.**
 
+![AFL Video Platform AWS architecture — all seven Lambda functions, orchestration, storage and Google Cloud integrations](docs/aws-architecture.png)
+
+*Illustrative architecture overview based on repository source. For exact EventBridge handoffs and deployment status, see the [technical architecture](docs/ARCHITECTURE.md).*
+
 A mobile-friendly web app that puts you into personalised football scenes. Choose your AFL team, upload a selfie and enter your name to create AI-generated action, celebration and commentary featuring you.
 
 <img src="docs/screenshots/03-generated-video-sample.jpg" alt="Example personalised AFL video on a phone" width="420">
