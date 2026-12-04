@@ -17,7 +17,7 @@ from botocore.exceptions import ClientError
 REGION = "ap-southeast-2"
 ACCOUNT = "134387458447"
 ARTIFACT_BUCKET = "afl-video-bootstrap-artifactbucket-xiuriidgyft4"
-BASE_COMMIT = "871abc99313ab1a63ba7dff5012474ab2d466f27"
+BASE_COMMIT = "87e00c74df783b39f22eab27795623e75332b7fc"
 PLANS = (
     ("api", "afl-app-dev-backend", "afl-app-dev-api", "ApiLambda",
      "ArtifactBucketName", "LambdaArtifactKey", "src/api/handler.py"),
@@ -36,7 +36,7 @@ def repack(old, before, after):
         if z.testzip() is not None or z.namelist().count("handler.py") != 1:
             raise ValueError("Unknown existing Lambda ZIP layout")
         if z.read("handler.py") != before:
-            raise ValueError("LIVE HANDLER DRIFT: not exactly the pre-PR103 source")
+            raise ValueError("LIVE HANDLER DRIFT: not exactly the verified release #76 source")
         names = z.namelist()
         with zipfile.ZipFile(out, "w") as target:
             for member in z.infolist():
