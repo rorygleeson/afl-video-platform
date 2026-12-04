@@ -1,5 +1,5 @@
 {
-  "mode": "reference_migration_preview",
-  "auto_deploy": false,
-  "request_id": "verify-dispatch-20261204"
+  "mode": "google_worker_preview",
+  "auto_deploy": true,
+  "request_id": "ra03-checkpoint-20261204"
 }
