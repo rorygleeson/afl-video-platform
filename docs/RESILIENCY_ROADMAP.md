@@ -16,6 +16,33 @@
 **Repository:** `rorygleeson/afl-video-platform` (`main`)  
 **Scope:** Existing selfie → three Google reference images → three Google video scenes → FFmpeg final MP4. Stripe design only until explicitly authorised later.
 
+## Active resilience priorities — 4 December 2026 (authoritative)
+
+Agreed scope: five active engineering items, one testing-only item, five parked outstanding items and one closed item. This table supersedes earlier priority sequences, but preserves historical evidence and acceptance criteria. Parked does not mean resolved or approved for public launch.
+
+| Order | Audit ID | Scope | Current status / remaining work |
+| --- | --- | --- | --- |
+| 1 | RA-03 | Provider submission uncertainty | First-attempt idempotency deployed 26 Nov; existing lost-response and crash regression tests must be preserved. Active: recover known interaction IDs without another POST; persist unresolved acceptance for review; assess image submission uncertainty; offline failure tests. |
+| 2 | RA-04 | Terminal-state race protection | Outstanding: conditional paid admission/claim/submit fencing and stale event/manual retry tests. |
+| 3 | RA-02 | Watchdog coverage | Missed-start fallback deployed; outstanding: monitoring deadline, manual retry rearm, scan coverage, stranded reservation and lost-event recovery. |
+| 4 | RA-11 | Durable operational review and alerts | Recovery tracking implemented in source, not AWS deployed; resolve guarded CloudFormation reference migration, add alerting and deduplication tests. |
+| 5 | RA-08 | Verified final media delivery | Outstanding: verify final MP4 and distinguish missing object from expired URL; no unnecessary regeneration. |
+| 6 | RA-01 | FFmpeg recovery | Implemented, offline tested and deployed; testing-only: live first-failure/retry success and exhaustion acceptance tests remain open. |
+| 7 | RA-06 | Media cleanup and retention | PARKED — outstanding; address retention/privacy before public launch. |
+| 8 | RA-07 | Reference-image concurrency | PARKED — outstanding late-response/recovery race tests. |
+| 9 | RA-09 | Customer recovery messaging | PARKED — outstanding UX and device verification. |
+| 10 | RA-12 | Interrupted initial job start | PARKED — outstanding backend recovery before initial generate call. |
+| 11 | RA-05 | Customer entitlement and Stripe | PARKED — outstanding; no Stripe implementation authorised. |
+| 12 | RA-10 | Execution context configuration | CLOSED: historical JSONPath mismatch corrected and resource verified 26 Nov; behavioural failure tests remain under RA-03/04. |
+
+### Unified release automation checkpoint
+
+PR [#111](https://github.com/rorygleeson/afl-video-platform/pull/111) merged. [Run #65](https://github.com/rorygleeson/afl-video-platform/actions/runs/47237589759) passed on merge; [#66](https://github.com/rorygleeson/afl-video-platform/actions/runs/47237869320) passed on explicit preview request; [#67](https://github.com/rorygleeson/afl-video-platform/actions/runs/47237889177) automatically dispatched and passed the guarded reference-migration preview and read-only baseline. Automatic trigger and preview verified; automatic deployment execution not yet verified. No migration or application deployment in these runs. Existing Google release handler hash pin and recovery migration blockers must be addressed narrowly; do not weaken safety guards.
+
+### Working rules
+
+Owner authorises scoped resilience pushes, merges and guarded AWS deployments without repeated approval. Paid Google generation still requires separate approval. Use offline tests first, existing unified release pipeline only, fail closed on unexpected changes, preserve prompts/models/UI/artwork, never blindly retry ambiguous billable POSTs, and record implementation, test results, deployment and live failure verification separately after each item. Do not introduce Stripe. RA-03 starts with current code and existing tests; no new test pass or application deployment claimed by this documentation update.
+
 ## Current audit update — 2026-11-15 (post backend-orchestration releases)
 
 **Scope and confidence:** **SOURCE VERIFIED** against current `main` API, browser, Step Functions/CloudFormation definitions, EventBridge rules and offline tests. **LIVE DEPLOYMENT VERIFIED (limited)** by guarded GitHub Actions AWS CloudFormation/S3 readback and resource checks. **NOT END-TO-END VERIFIED** with a fresh actual selfie/Google/FFmpeg job; no paid provider generation was run as part of these releases. This update supersedes older *current source findings* below where they conflict. Historical change-log entries remain historical.
