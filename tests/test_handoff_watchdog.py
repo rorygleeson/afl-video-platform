@@ -257,6 +257,39 @@ class WatchdogTests(unittest.TestCase):
         self.api.invoke.assert_not_called()
         self.states.start_execution.assert_not_called()
 
+    def test_known_failed_poll_candidate_uses_internal_api_only(self):
+        event=self.unresolved("PROCESSING","original-123")
+        self.states.describe_execution.return_value={"status":"FAILED","stopDate":NOW-timedelta(minutes=7)}
+        self.api.invoke.side_effect=[
+            {"Payload":io.BytesIO(b'{"status":"RECOVERY_ISSUE_RECORDED"}')},
+            {"Payload":io.BytesIO(b'{"status":"RECOVERY_REDRIVE_STARTED"}')}]
+        self.assertEqual(self.w.lambda_handler({"op":"check","input":event},None),
+                         {"continue":True,"status":"RECOVERY_REDRIVE_STARTED"})
+        payload=__import__("json").loads(self.api.invoke.call_args.kwargs["Payload"])
+        self.assertEqual(payload,{"op":"recover_existing_google_interaction","jobId":ID,
+                                  "sceneId":"scene1","requestId":f"real-{ID}-scene1"})
+        self.states.start_execution.assert_not_called()
+
+    def test_redrive_rejected_or_unknown_preserves_review(self):
+        event=self.unresolved("PROCESSING","original-123")
+        self.states.describe_execution.return_value={"status":"FAILED","stopDate":NOW-timedelta(minutes=7)}
+        self.api.invoke.side_effect=[
+            {"Payload":io.BytesIO(b'{"status":"RECOVERY_ISSUE_RECORDED"}')},
+            RuntimeError("lost acknowledgement")]
+        self.assertEqual(self.w.lambda_handler({"op":"check","input":event},None),
+                         {"continue":False,"status":"REVIEW_EXISTING_GOOGLE_INTERACTION"})
+        self.states.start_execution.assert_not_called()
+
+    def test_redrive_wait_keeps_monitor_alive(self):
+        event=self.unresolved("PROCESSING","original-123")
+        self.states.describe_execution.return_value={"status":"FAILED","stopDate":NOW-timedelta(minutes=3)}
+        self.api.invoke.side_effect=[
+            {"Payload":io.BytesIO(b'{"status":"RECOVERY_ISSUE_RECORDED"}')},
+            {"Payload":io.BytesIO(b'{"status":"RECOVERY_REDRIVE_WAIT"}')}]
+        self.assertEqual(self.w.lambda_handler({"op":"check","input":event},None),
+                         {"continue":True,"status":"RECOVERY_REDRIVE_WAIT"})
+        self.states.start_execution.assert_not_called()
+
     def test_recently_terminated_execution_waits_for_settlement(self):
         event=self.unresolved()
         self.states.describe_execution.return_value={"status":"FAILED","stopDate":NOW-timedelta(seconds=20)}
