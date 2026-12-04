@@ -22,10 +22,10 @@ Agreed scope: five active engineering items, one testing-only item, five parked 
 
 | Order | Audit ID | Scope | Current status / remaining work |
 | --- | --- | --- | --- |
-| 1 | RA-03 | Provider submission uncertainty | First-attempt idempotency deployed 26 Nov; RA-03.1 checkpoint recovery deployed 4 Dec; RA-03.2a merged and CI passed; release guard in progress. Existing lost-response and crash regression tests must be preserved. Active: recover known interaction IDs without another POST; persist unresolved acceptance for review; assess image submission uncertainty; offline failure tests. |
+| 1 | RA-03 | Provider submission uncertainty | First-attempt idempotency deployed 26 Nov; RA-03.1 checkpoint recovery deployed 4 Dec; RA-03.2a deployed and verified 4 Dec; known-interaction recovery remains outstanding. Existing lost-response and crash regression tests must be preserved. Active: recover known interaction IDs without another POST; persist unresolved acceptance for review; assess image submission uncertainty; offline failure tests. |
 | 2 | RA-04 | Terminal-state race protection | Outstanding: conditional paid admission/claim/submit fencing and stale event/manual retry tests. |
 | 3 | RA-02 | Watchdog coverage | Missed-start fallback deployed; outstanding: monitoring deadline, manual retry rearm, scan coverage, stranded reservation and lost-event recovery. |
-| 4 | RA-11 | Durable operational review and alerts | Recovery tracking implemented in source, not AWS deployed; resolve guarded CloudFormation reference migration, add alerting and deduplication tests. |
+| 4 | RA-11 | Durable operational review and alerts | Initial durable recovery recording AWS deployed and verified 4 Dec; alerting, incident lifecycle and live fault tests outstanding. |
 | 5 | RA-08 | Verified final media delivery | Outstanding: verify final MP4 and distinguish missing object from expired URL; no unnecessary regeneration. |
 | 6 | RA-01 | FFmpeg recovery | Implemented, offline tested and deployed; testing-only: live first-failure/retry success and exhaustion acceptance tests remain open. |
 | 7 | RA-06 | Media cleanup and retention | PARKED — outstanding; address retention/privacy before public launch. |
@@ -49,7 +49,7 @@ Agreed scope: five active engineering items, one testing-only item, five parked 
 
 **Tests:** Eight additional offline watchdog scenarios in `tests/test_handoff_watchdog.py`: recent submission, running workflow, abandoned unknown acceptance with durable review invocation, known interaction classification, recently stopped workflow, unavailable execution status, missing execution, foreign ownership. Existing regression tests retained. Watchdog CI [47250253517](https://github.com/rorygleeson/afl-video-platform/actions/runs/47250253517) passed; infrastructure and documentation CI also passed.
 
-**Status:** IMPLEMENTED / CI PASSED / MERGED via [PR #113](https://github.com/rorygleeson/afl-video-platform/pull/113), merge `f66c0c932b31992ca530526c8ead3a7b2c1a0d01`. AWS release and live verification pending. Existing API/watchdog CloudFormation dependency blocker remains. Actual bounded GET recovery of a known interaction, missing timestamp/deadline coverage, durable alerting, per-attempt review resolution and image submission uncertainty remain outstanding. This does not close RA-03, RA-02 or RA-11.
+**Status:** IMPLEMENTED / CI PASSED / MERGED via [PR #113](https://github.com/rorygleeson/afl-video-platform/pull/113), merge `f66c0c932b31992ca530526c8ead3a7b2c1a0d01`. AWS deployment and resource verification passed in release #76 (see successful recovery release below); live failure verification pending. Actual bounded GET recovery of a known interaction, missing timestamp/deadline coverage, durable alerting, per-attempt review resolution and image submission uncertainty remain outstanding. This does not close RA-03, RA-02 or RA-11.
 
 ### RA-03.2a / RA-11 — guarded recovery deployment dependency (4 December 2026)
 
@@ -59,9 +59,11 @@ Agreed scope: five active engineering items, one testing-only item, five parked 
 
 **Tests:** four new offline guard cases cover exact dependency pattern, equivalent recreated SID, rejection of broader grants/wrong identity, and mandatory live grant verification. Unified recovery workflow also runs the watchdog regression suite before AWS access.
 
-**Status:** Source and tests written; CI, preview and deployment pending. No migration, permission update or paid request performed. This supersedes the earlier proposed mandatory broad reference migration sequence; the source-only migration remains unexecuted and must not be implicitly deployed.
+**Status:** PR #114 merged; CI and guarded preview/deployment subsequently passed in runs #75–76 after scoped IAM read permission was granted. No broad migration or paid request performed. This supersedes the earlier proposed mandatory broad reference migration sequence; the source-only migration remains unexecuted and must not be implicitly deployed.
 
 **Release #73 result:** [Recovery preview](https://github.com/rorygleeson/afl-video-platform/actions/runs/47260211203) failed after successful offline tests, deployment ownership checks and OIDC authentication. Existing deployment role lacks `lambda:GetPolicy` on `afl-app-dev-handoff-watchdog`. This is a read-only IAM prerequisite; do not bypass it or grant broad Lambda access. No application deployment was executed. Required: an authorised AWS administrator grants this exact action on this single function to the existing deployment role, then submit a fresh guarded recovery preview. PR #114 merged; RA-03.2a remains not AWS deployed.
+
+**Successful recovery release — 4 December 2026:** Following the owner's scoped IAM read-only grant, release request commit `87e00c74df783b39f22eab27795623e75332b7fc` automatically triggered [preview #75](https://github.com/rorygleeson/afl-video-platform/actions/runs/47261283059) and [deployment #76](https://github.com/rorygleeson/afl-video-platform/actions/runs/47261459248), both successful. Each passed 13 dispatch, 4 permission guard and 38 watchdog tests (55/55). AWS verified deployed API Lambda CodeSha256 `YBk4ItZiB+21Q+IKxDqMWFszLSf0doG43M+u93T42qQ=` and watchdog Lambda CodeSha256 `MJfHkLOnX/arZlmibX4DATF4GBRJUDv6xjjTIb23Awc=`; exact EventBridge grant verified before/after. Final log: RECOVERY_API_AND_WATCHDOG_DEPLOYED_AND_VERIFIED. Broad reference migration NOT executed. RA-03.2a and the first RA-11 durable review-record implementation are now IMPLEMENTED / CI PASSED / AWS DEPLOYED / RESOURCE VERIFIED. No paid Google generation or live fault injection; actual existing-interaction GET recovery (RA-03.2b), alerts, deadline/rearm, per-attempt issue lifecycle and image uncertainty remain open.
 
 ### Unified release automation checkpoint
 
