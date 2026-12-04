@@ -22,7 +22,7 @@ Agreed scope: five active engineering items, one testing-only item, five parked 
 
 | Order | Audit ID | Scope | Current status / remaining work |
 | --- | --- | --- | --- |
-| 1 | RA-03 | Provider submission uncertainty | First-attempt idempotency deployed 26 Nov; RA-03.1 checkpoint recovery deployed 4 Dec; RA-03.2a detection in progress. Existing lost-response and crash regression tests must be preserved. Active: recover known interaction IDs without another POST; persist unresolved acceptance for review; assess image submission uncertainty; offline failure tests. |
+| 1 | RA-03 | Provider submission uncertainty | First-attempt idempotency deployed 26 Nov; RA-03.1 checkpoint recovery deployed 4 Dec; RA-03.2a merged and CI passed; release guard in progress. Existing lost-response and crash regression tests must be preserved. Active: recover known interaction IDs without another POST; persist unresolved acceptance for review; assess image submission uncertainty; offline failure tests. |
 | 2 | RA-04 | Terminal-state race protection | Outstanding: conditional paid admission/claim/submit fencing and stale event/manual retry tests. |
 | 3 | RA-02 | Watchdog coverage | Missed-start fallback deployed; outstanding: monitoring deadline, manual retry rearm, scan coverage, stranded reservation and lost-event recovery. |
 | 4 | RA-11 | Durable operational review and alerts | Recovery tracking implemented in source, not AWS deployed; resolve guarded CloudFormation reference migration, add alerting and deduplication tests. |
@@ -50,6 +50,16 @@ Agreed scope: five active engineering items, one testing-only item, five parked 
 **Tests:** Eight additional offline watchdog scenarios in `tests/test_handoff_watchdog.py`: recent submission, running workflow, abandoned unknown acceptance with durable review invocation, known interaction classification, recently stopped workflow, unavailable execution status, missing execution, foreign ownership. Existing regression tests retained. Watchdog CI [47250253517](https://github.com/rorygleeson/afl-video-platform/actions/runs/47250253517) passed; infrastructure and documentation CI also passed.
 
 **Status:** IMPLEMENTED / CI PASSED / MERGED via [PR #113](https://github.com/rorygleeson/afl-video-platform/pull/113), merge `f66c0c932b31992ca530526c8ead3a7b2c1a0d01`. AWS release and live verification pending. Existing API/watchdog CloudFormation dependency blocker remains. Actual bounded GET recovery of a known interaction, missing timestamp/deadline coverage, durable alerting, per-attempt review resolution and image submission uncertainty remain outstanding. This does not close RA-03, RA-02 or RA-11.
+
+### RA-03.2a / RA-11 — guarded recovery deployment dependency (4 December 2026)
+
+**Problem:** The proposed stable-reference migration preview [#67](https://github.com/rorygleeson/afl-video-platform/actions/runs/47237889177) would replace API Gateway ProxyResource, ProxyAny and ProxyOptions and the watchdog invocation permission. This is disproportionate risk for a handler-only resilience release. Do not execute that migration.
+
+**Fix proposed:** retain the live templates (UsePreviousTemplate) and immutable artifacts, with the existing pre-PR103 baseline check. Permit only the exact dynamic conditional InvokeFromEventBridge dependency (FunctionName from WatchdogLambda.Arn and SourceArn from EveryMinute.Arn, RequiresRecreation Always), after readback of the exact CFN-owned EventBridge Lambda permission on the named function and rule. Recheck semantics before and after deployment, permitting a changed SID only if the exact grant is restored. Reject any direct/static or unrelated replacement. The permission may still be transiently recreated by CloudFormation; this is not a zero-downtime guarantee. Missing readback permissions or unexpected policy shape block release.
+
+**Tests:** four new offline guard cases cover exact dependency pattern, equivalent recreated SID, rejection of broader grants/wrong identity, and mandatory live grant verification. Unified recovery workflow also runs the watchdog regression suite before AWS access.
+
+**Status:** Source and tests written; CI, preview and deployment pending. No migration, permission update or paid request performed. This supersedes the earlier proposed mandatory broad reference migration sequence; the source-only migration remains unexecuted and must not be implicitly deployed.
 
 ### Unified release automation checkpoint
 
