@@ -22,7 +22,7 @@ Agreed scope: five active engineering items, one testing-only item, five parked 
 
 | Order | Audit ID | Scope | Current status / remaining work |
 | --- | --- | --- | --- |
-| 1 | RA-03 | Provider submission uncertainty | First-attempt idempotency deployed 26 Nov; existing lost-response and crash regression tests must be preserved. Active: recover known interaction IDs without another POST; persist unresolved acceptance for review; assess image submission uncertainty; offline failure tests. |
+| 1 | RA-03 | Provider submission uncertainty | First-attempt idempotency deployed 26 Nov; RA-03.1 checkpoint recovery deployed 4 Dec; RA-03.2a detection in progress. Existing lost-response and crash regression tests must be preserved. Active: recover known interaction IDs without another POST; persist unresolved acceptance for review; assess image submission uncertainty; offline failure tests. |
 | 2 | RA-04 | Terminal-state race protection | Outstanding: conditional paid admission/claim/submit fencing and stale event/manual retry tests. |
 | 3 | RA-02 | Watchdog coverage | Missed-start fallback deployed; outstanding: monitoring deadline, manual retry rearm, scan coverage, stranded reservation and lost-event recovery. |
 | 4 | RA-11 | Durable operational review and alerts | Recovery tracking implemented in source, not AWS deployed; resolve guarded CloudFormation reference migration, add alerting and deduplication tests. |
@@ -38,6 +38,18 @@ Agreed scope: five active engineering items, one testing-only item, five parked 
 ### RA-03.1 — accepted interaction checkpoint (4 December 2026)
 
 **IMPLEMENTED / OFFLINE TESTED / AWS DEPLOYED / RESOURCE VERIFIED.** [PR #112](https://github.com/rorygleeson/afl-video-platform/pull/112) merged; release commit `0d2e17410e8679395b9683ddfaa9315c40145eeb`. [Preview #69](https://github.com/rorygleeson/afl-video-platform/actions/runs/47248409494) and [deployment #70](https://github.com/rorygleeson/afl-video-platform/actions/runs/47248644782) succeeded automatically through the existing unified workflow. Each ran 13 dispatch, 35 Google worker and 10 release guard tests (58/58), including five new checkpoint regression tests. The worker retries only the owned DynamoDB checkpoint once on a classified transient error after a consistent read; it recognises an already committed matching ID and rejects conflicting states/ownership. No repeat Google POST. Deployed Lambda CodeSha256 `dffjR1hkpH4NDn6jyhgdlN9vDenbR/dloKiTnEzM44I=` verified; existing Step Functions definition and role checked unchanged. Known dynamically referenced CloudFormation dependencies were accepted by existing guards, including verified preflight permission. No paid Google generation or live provider fault injection. RA-03 remains partially complete: missing ID, exhausted checkpoint failures, known-operation recovery after workflow failure, durable operational review and image uncertainty remain outstanding. Automated preview-to-deployment execution is now verified for the Google worker release path; other release modes are not thereby proven.
+
+### RA-03.2a — abandoned Google submission detection (4 December 2026)
+
+**Problem (plain English):** Google may already be generating a paid video when the AWS workflow fails. Previously the watchdog kept waiting on `SUBMISSION_UNKNOWN` without checking whether that workflow had stopped; a `PROCESSING` scene could also remain stranded. We must not pay for another generation merely because AWS lost track of the first.
+
+**Fix:** In `src/handoff_watchdog/handler.py`, inspect the original named Step Functions execution for stale `SUBMISSION_UNKNOWN` or `PROCESSING` scenes, validating the exact scene/attempt ownership first. Wait for the existing two-minute settlement window. Running workflows keep monitoring; unavailable execution status keeps waiting; missing or foreign execution is flagged for review, not treated as proof of Google rejection. A settled stopped workflow is classified as `REVIEW_EXISTING_GOOGLE_INTERACTION` (safe original ID available) or `REVIEW_UNKNOWN_GOOGLE_ACCEPTANCE` (no safe ID). The existing IAM-only API recovery-record operation persists the review reason without changing generation state or approving new paid work.
+
+**Affected components:** watchdog Lambda and existing Step Functions DescribeExecution permission; existing API recovery tracking is required at deployment. No new services, IAM permissions, Google POST, workflow redrive, prompt/model/UI/artwork changes, or automatic provider polling introduced by this slice.
+
+**Tests:** Eight additional offline watchdog scenarios in `tests/test_handoff_watchdog.py`: recent submission, running workflow, abandoned unknown acceptance with durable review invocation, known interaction classification, recently stopped workflow, unavailable execution status, missing execution, foreign ownership. Existing regression tests retained. Test results pending; do not interpret written tests as passed.
+
+**Status:** Source implemented on feature branch; testing, merge, AWS release and live verification pending. Existing API/watchdog CloudFormation dependency blocker remains. Actual bounded GET recovery of a known interaction, missing timestamp/deadline coverage, durable alerting, per-attempt review resolution and image submission uncertainty remain outstanding. This does not close RA-03, RA-02 or RA-11.
 
 ### Unified release automation checkpoint
 
