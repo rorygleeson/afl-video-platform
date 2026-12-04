@@ -52,4 +52,4 @@ A first confirmed FFmpeg failure is RETRYING while the named workflow can retry 
 
 A known interaction may be recovered without another paid POST by the guarded poll-only redrive. Durable recovery issues are operational evidence, not a new customer terminal status. A completed assembly record and signed URL do not prove the final object is still present (RA-08).
 
-See [retry policy](RETRIES_AND_TIMEOUTS.md), [API contract](API_ENDPOINTS.md) and [resilience roadmap](RESILIENCY_ROADMAP.md).
+See [retry policy](RESILIENCE.md), [API contract](API_ENDPOINTS.md) and [resilience roadmap](RESILIENCE.md).

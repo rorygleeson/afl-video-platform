@@ -35,6 +35,6 @@ The following entries have been checked against the **actual dispatcher**, not c
 
 ## Shared rules
 
-Use the same idempotency key and input when replaying a supported creation request. Signed URLs are short-lived; renew through read-only endpoints. Never treat a lost response as evidence that Google rejected a paid POST. The API supports internal EventBridge and IAM-invoked recovery operations which are not public HTTP endpoints. See [job statuses](JOB_STATUSES.md) and [recovery](FAILURE_RECOVERY_RUNBOOK.md).
+Use the same idempotency key and input when replaying a supported creation request. Signed URLs are short-lived; renew through read-only endpoints. Never treat a lost response as evidence that Google rejected a paid POST. The API supports internal EventBridge and IAM-invoked recovery operations which are not public HTTP endpoints. See [job statuses](JOB_STATUSES.md) and [recovery](RESILIENCE.md).
 
 The existing OpenAPI JSON has not been changed in this Markdown-only cleanup. Route inventory is checked by existing CI; schema-level alignment requires separate review.

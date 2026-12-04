@@ -30,7 +30,7 @@ Seven handler implementations exist: API, image, Google video, assembly, watchdo
 
 DynamoDB stores durable job and attempt checkpoints. The media bucket stores uploads, reference images and MP4s; S3 lifecycle currently expires uploads and results after seven days, with no equivalent videos-prefix rule in the reviewed backend template. Job TTL is seven days. See [operations](OPERATIONS.md).
 
-Image workflow timeout is 1800s and Map concurrency is three per job. Video workflow timeout is 3600s per scene. Watchdog timeout is 7200s; its 60-second loop is job-scoped, not an always-running per-minute scheduled EventBridge rule. A separate five-minute image reconciliation schedule exists. See [event-driven architecture](EVENT_DRIVEN_ARCHITECTURE.md) for boundaries and [retries](RETRIES_AND_TIMEOUTS.md).
+Image workflow timeout is 1800s and Map concurrency is three per job. Video workflow timeout is 3600s per scene. Watchdog timeout is 7200s; its 60-second loop is job-scoped, not an always-running per-minute scheduled EventBridge rule. A separate five-minute image reconciliation schedule exists. See [event-driven architecture](EVENT_DRIVEN_ARCHITECTURE.md) for boundaries and [retries](RESILIENCE.md).
 
 ## Access and deployment
 

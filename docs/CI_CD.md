@@ -66,4 +66,4 @@ The unified workflow prepares rollback evidence and checks rollback readiness fo
 
 The latest completed recovery release at the review baseline was [run 47272032737](https://github.com/rorygleeson/afl-video-platform/actions/runs/47272032737), following [preview 47271813012](https://github.com/rorygleeson/afl-video-platform/actions/runs/47271813012). It verified the scoped deployment of API and watchdog code for native poll redrive. Offline CI and resource verification are not live fault-injection proof. RA-04 is separate pending work, not a deployed capability in this baseline.
 
-See the [resilience roadmap](RESILIENCY_ROADMAP.md) for open engineering work and the [documentation index](README.md) for other current contracts.
+See the [resilience roadmap](RESILIENCE.md) for open engineering work and the [documentation index](README.md) for other current contracts.

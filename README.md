@@ -42,7 +42,7 @@ Start at the [documentation index](docs/README.md).
 - [Architecture](docs/ARCHITECTURE.md)
 - [CI/CD and deployment](docs/CI_CD.md)
 - [API and OpenAPI](docs/API_ENDPOINTS.md)
-- [Resilience roadmap](docs/RESILIENCY_ROADMAP.md)
-- [Operations and recovery](docs/FAILURE_RECOVERY_RUNBOOK.md)
+- [Resilience: retries, recovery and roadmap](docs/RESILIENCE.md)
+- [Operations and retention](docs/OPERATIONS.md)
 
 **Operational limitation:** Developer/testing mode. Customer entitlement, Stripe/refunds and complete live fault-injection coverage are not implemented.

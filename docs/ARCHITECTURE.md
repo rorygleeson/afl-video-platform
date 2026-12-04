@@ -1,6 +1,6 @@
 # AFL Video Platform — architecture
 
-Reviewed 4 December 2026 against main source: API and worker handlers and AWS workflow templates. This describes the implementation, not a fresh independent live AWS audit. See [deployment](CI_CD.md) for release evidence and [resilience](RESILIENCY_ROADMAP.md) for open work.
+Reviewed 4 December 2026 against main source: API and worker handlers and AWS workflow templates. This describes the implementation, not a fresh independent live AWS audit. See [deployment](CI_CD.md) for release evidence and [resilience](RESILIENCE.md) for open work.
 
 ## Overview
 
@@ -39,7 +39,7 @@ Named Step Functions executions and conditional DynamoDB writes prevent duplicat
 
 The watchdog reconciles eligible missed handoffs and records deduplicated recovery issues. The existing monitor is bounded to 7200 seconds; missed-start fallback is deployed but does not guarantee exhaustive coverage. The latest scoped recovery release adds one tightly guarded native redrive of an eligible failed PollVideo execution with a known interaction ID. Redrive resumes the existing interaction, not a new POST.
 
-FFmpeg has one bounded confirmed-failure retry. A first failed stitch is not a definitive job failure while the named workflow can still retry. See [retry policy](RETRIES_AND_TIMEOUTS.md), [job statuses](JOB_STATUSES.md) and [event-driven details](EVENT_DRIVEN_ARCHITECTURE.md).
+FFmpeg has one bounded confirmed-failure retry. A first failed stitch is not a definitive job failure while the named workflow can still retry. See [retry policy](RESILIENCE.md), [job statuses](JOB_STATUSES.md) and [event-driven details](EVENT_DRIVEN_ARCHITECTURE.md).
 
 RA-04 terminal admission fencing is separate pending application work at this review baseline; do not assume it is deployed.
 

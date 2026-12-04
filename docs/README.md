@@ -12,9 +12,7 @@ Current main source baseline: 4 December 2026. Start here. Each guide has a sing
 | [HTTP API](API_ENDPOINTS.md) | 20 routes and integration rules |
 | [OpenAPI](openapi.json) | Machine-readable specification |
 | [Job lifecycle](JOB_STATUSES.md) | Progress and terminal states |
-| [Retries and timeouts](RETRIES_AND_TIMEOUTS.md) | Cost-safe retry policy |
-| [Resilience roadmap](RESILIENCY_ROADMAP.md) | Current priorities and release evidence |
-| [Recovery runbook](FAILURE_RECOVERY_RUNBOOK.md) | Incident diagnosis |
+| [Resilience](RESILIENCE.md) | Retries, timeouts, cost protection, watchdog, recovery, incident triage and roadmap |
 | [Operations](OPERATIONS.md) | Media retention and safe cleanup |
 | [AI configuration](AI_CONFIGURATION.md) | Models, templates and scenario assets |
 
