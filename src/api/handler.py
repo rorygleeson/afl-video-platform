@@ -1533,7 +1533,7 @@ def approved_poll_redrive_definition(definition):
         return {"Type": "Task", "Resource": "arn:aws:states:::lambda:invoke",
                 "Parameters": {"FunctionName": GOOGLE_WORKER_ARN, "Payload": {
                     "op": op, "jobId.$": "$.jobId", "sceneId.$": "$.sceneId",
-                    "requestId.$": "$.Execution.Name"}}, **extra}
+                    "requestId.$": "$$.Execution.Name"}}, **extra}
     expected = {
         "Submit": task("submit", ResultPath="$.submit", Next="WaitForVideo"),
         "WaitForVideo": {"Type": "Wait", "Seconds": 20, "Next": "PollVideo"},
