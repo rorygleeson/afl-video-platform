@@ -14,6 +14,7 @@ on:
       - 'scripts/publish_google_audit_ui.py'
       - 'scripts/deploy_google_stagger.py'
       - 'infrastructure/app/google-video.yaml'
+      - 'scripts/release_request.json'
   workflow_dispatch:
     inputs:
       change_set_preview:
@@ -39,6 +40,15 @@ on:
         description: 'For deploy_backend: DEPLOY_BACKEND; Google worker: DEPLOY_GOOGLE_WORKER; recovery: DEPLOY_RECOVERY'
         required: false
         type: string
+      expected_release_sha:
+        description: 'Optional pinned main commit for automated scoped releases'
+        required: false
+        type: string
+      auto_deploy:
+        description: 'Queue guarded deployment only after successful scoped preview'
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -47,6 +57,56 @@ concurrency:
   group: afl-dev-deploy
   cancel-in-progress: false
 jobs:
+  queue_scoped_preview:
+    name: Queue explicit scoped release request (GitHub only)
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Test and queue only a changed explicit request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          python3 -m unittest discover -s tests -p 'test_dispatch_scoped_release.py' -v
+          python3 scripts/dispatch_scoped_release.py request
+
+  queue_scoped_deployment:
+    name: Queue guarded same-commit deployment after successful preview (GitHub only)
+    needs: [google_worker, recovery_tracking]
+    if: ${{ always() && !cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && inputs.auto_deploy && ((inputs.change_set_preview == 'google_worker_preview' && needs.google_worker.result == 'success') || (inputs.change_set_preview == 'recovery_preview' && needs.recovery_tracking.result == 'success')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Queue deployment with this preview run ID and pinned commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_RELEASE_SHA: ${{ inputs.expected_release_sha }}
+          AUTO_DEPLOY: ${{ inputs.auto_deploy }}
+          RELEASE_MODE: ${{ inputs.change_set_preview }}
+        run: |
+          python3 -m unittest discover -s tests -p 'test_dispatch_scoped_release.py' -v
+          python3 scripts/dispatch_scoped_release.py followup
+
   google_worker:
     name: Guarded Google idempotency worker-only release
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.change_set_preview == 'google_worker_preview' || inputs.change_set_preview == 'deploy_google_worker') }}
@@ -57,6 +117,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Validate pinned release request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_RELEASE_SHA: ${{ inputs.expected_release_sha }}
+          AUTO_DEPLOY: ${{ inputs.auto_deploy }}
+        run: |
+          python3 -m unittest discover -s tests -p 'test_dispatch_scoped_release.py' -v
+          python3 scripts/dispatch_scoped_release.py verify
       - name: Validate idempotency and release safeguards offline
         run: |
           set -euo pipefail
@@ -104,6 +172,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Validate pinned release request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_RELEASE_SHA: ${{ inputs.expected_release_sha }}
+          AUTO_DEPLOY: ${{ inputs.auto_deploy }}
+        run: |
+          python3 -m unittest discover -s tests -p 'test_dispatch_scoped_release.py' -v
+          python3 scripts/dispatch_scoped_release.py verify
       - name: Validate migration source and release ownership
         run: |
           set -euo pipefail
@@ -140,6 +216,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Validate pinned release request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_RELEASE_SHA: ${{ inputs.expected_release_sha }}
+          AUTO_DEPLOY: ${{ inputs.auto_deploy }}
+        run: |
+          python3 -m unittest discover -s tests -p 'test_dispatch_scoped_release.py' -v
+          python3 scripts/dispatch_scoped_release.py verify
       - name: Offline syntax and release ownership check
         run: |
           set -euo pipefail
