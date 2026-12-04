@@ -47,9 +47,9 @@ Agreed scope: five active engineering items, one testing-only item, five parked 
 
 **Affected components:** watchdog Lambda and existing Step Functions DescribeExecution permission; existing API recovery tracking is required at deployment. No new services, IAM permissions, Google POST, workflow redrive, prompt/model/UI/artwork changes, or automatic provider polling introduced by this slice.
 
-**Tests:** Eight additional offline watchdog scenarios in `tests/test_handoff_watchdog.py`: recent submission, running workflow, abandoned unknown acceptance with durable review invocation, known interaction classification, recently stopped workflow, unavailable execution status, missing execution, foreign ownership. Existing regression tests retained. Test results pending; do not interpret written tests as passed.
+**Tests:** Eight additional offline watchdog scenarios in `tests/test_handoff_watchdog.py`: recent submission, running workflow, abandoned unknown acceptance with durable review invocation, known interaction classification, recently stopped workflow, unavailable execution status, missing execution, foreign ownership. Existing regression tests retained. Watchdog CI [47250253517](https://github.com/rorygleeson/afl-video-platform/actions/runs/47250253517) passed; infrastructure and documentation CI also passed.
 
-**Status:** Source implemented on feature branch; testing, merge, AWS release and live verification pending. Existing API/watchdog CloudFormation dependency blocker remains. Actual bounded GET recovery of a known interaction, missing timestamp/deadline coverage, durable alerting, per-attempt review resolution and image submission uncertainty remain outstanding. This does not close RA-03, RA-02 or RA-11.
+**Status:** IMPLEMENTED / CI PASSED / MERGED via [PR #113](https://github.com/rorygleeson/afl-video-platform/pull/113), merge `f66c0c932b31992ca530526c8ead3a7b2c1a0d01`. AWS release and live verification pending. Existing API/watchdog CloudFormation dependency blocker remains. Actual bounded GET recovery of a known interaction, missing timestamp/deadline coverage, durable alerting, per-attempt review resolution and image submission uncertainty remain outstanding. This does not close RA-03, RA-02 or RA-11.
 
 ### Unified release automation checkpoint
 
