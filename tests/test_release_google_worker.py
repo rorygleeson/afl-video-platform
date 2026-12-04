@@ -29,8 +29,16 @@ class GoogleWorkerReleaseTests(unittest.TestCase):
         raw = io.BytesIO()
         with zipfile.ZipFile(raw, "w") as archive:
             archive.writestr("handler.py", b"live-hotfix-must-not-overwrite")
-        with self.assertRaisesRegex(ValueError, "known pre-PR90"):
+        with self.assertRaisesRegex(ValueError, "known deployed baseline"):
             replace_handler(raw.getvalue(), b"new")
+
+    def test_ra03_exact_target_hash_matches_checked_in_worker(self):
+        from release_google_worker import EXPECTED_TARGET_HANDLER_SHA256, EXPECTED_PRIOR_HANDLER_SHA256
+        worker = Path(__file__).resolve().parents[1] / "src/google_video_worker/handler.py"
+        self.assertEqual(hashlib.sha256(worker.read_bytes()).hexdigest(), EXPECTED_TARGET_HANDLER_SHA256)
+        self.assertEqual(EXPECTED_PRIOR_HANDLER_SHA256,
+                         "8a1024bf8a9788d2c4a910f7bb67bc770ac26ffd534aed44c89c6f0a08039f67")
+        self.assertNotEqual(EXPECTED_TARGET_HANDLER_SHA256, EXPECTED_PRIOR_HANDLER_SHA256)
 
     def test_requires_single_code_only_lambda_change(self):
         change = {"ResourceChange": {"LogicalResourceId": "GoogleWorkerLambda",
