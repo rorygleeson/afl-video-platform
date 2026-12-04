@@ -215,6 +215,75 @@ class WatchdogTests(unittest.TestCase):
         self.assertEqual(result,{"continue":True,"status":"WAIT_UNKNOWN_PAID_SUBMISSION"})
         self.api.invoke.assert_not_called()
 
+    def unresolved(self, status="SUBMISSION_UNKNOWN", interaction=None, age=300):
+        name=f"real-{ID}-scene1"
+        self.job["paidVideoApprovals"]={"scene1":{"executionName":name}}
+        self.job["realVideos"]={"scene1":{"status":status,"requestId":name,
+                                             "updatedAt":(NOW-timedelta(seconds=age)).isoformat()}}
+        if interaction is not None:
+            self.job["realVideos"]["scene1"]["interactionId"]=interaction
+        self.ddb.get_item.return_value={"Item":self.job}
+        return {"jobId":ID,"startedAt":NOW.isoformat()}
+
+    def test_recent_unknown_waits_without_execution_lookup(self):
+        self.assertEqual(self.w.check_one(self.unresolved(age=10))["status"],
+                         "WAIT_UNKNOWN_PAID_SUBMISSION")
+        self.states.describe_execution.assert_not_called()
+        self.api.invoke.assert_not_called()
+
+    def test_running_unknown_waits_without_paid_replay(self):
+        self.states.describe_execution.return_value={"status":"RUNNING"}
+        self.assertEqual(self.w.check_one(self.unresolved())["status"],
+                         "WAIT_UNKNOWN_PAID_SUBMISSION")
+        self.states.start_execution.assert_not_called()
+        self.api.invoke.assert_not_called()
+
+    def test_abandoned_unknown_acceptance_records_review_only(self):
+        event=self.unresolved()
+        self.states.describe_execution.return_value={"status":"FAILED","stopDate":NOW-timedelta(minutes=3)}
+        self.api.invoke.return_value={"Payload":io.BytesIO(b'{"status":"RECOVERY_ISSUE_RECORDED"}')}
+        result=self.w.lambda_handler({"op":"check","input":event},None)
+        self.assertEqual(result,{"continue":False,"status":"REVIEW_UNKNOWN_GOOGLE_ACCEPTANCE"})
+        self.assertEqual(__import__("json").loads(self.api.invoke.call_args.kwargs["Payload"]),
+                         {"op":"record_recovery_issue","jobId":ID,"reason":"REVIEW_UNKNOWN_GOOGLE_ACCEPTANCE"})
+        self.states.start_execution.assert_not_called()
+        self.ddb.update_item.assert_not_called()
+
+    def test_abandoned_known_interaction_is_classified_without_new_post(self):
+        event=self.unresolved("PROCESSING","original-123")
+        self.states.describe_execution.return_value={"status":"TIMED_OUT","stopDate":NOW-timedelta(minutes=3)}
+        self.assertEqual(self.w.check_one(event),
+                         {"continue":False,"status":"REVIEW_EXISTING_GOOGLE_INTERACTION"})
+        self.api.invoke.assert_not_called()
+        self.states.start_execution.assert_not_called()
+
+    def test_recently_terminated_execution_waits_for_settlement(self):
+        event=self.unresolved()
+        self.states.describe_execution.return_value={"status":"FAILED","stopDate":NOW-timedelta(seconds=20)}
+        self.assertEqual(self.w.check_one(event)["status"],"WAIT_VIDEO_EXECUTION_SETTLEMENT")
+        self.api.invoke.assert_not_called()
+
+    def test_unverified_execution_status_waits(self):
+        from botocore.exceptions import ClientError
+        event=self.unresolved()
+        self.states.describe_execution.side_effect=ClientError({"Error":{"Code":"AccessDenied"}},"DescribeExecution")
+        self.assertEqual(self.w.check_one(event)["status"],"WAIT_VIDEO_EXECUTION_CHECK")
+        self.states.start_execution.assert_not_called()
+
+    def test_missing_execution_is_review_not_rejection(self):
+        from botocore.exceptions import ClientError
+        event=self.unresolved()
+        self.states.describe_execution.side_effect=ClientError({"Error":{"Code":"ExecutionDoesNotExist"}},"DescribeExecution")
+        self.assertEqual(self.w.check_one(event),{"continue":False,"status":"REVIEW_VIDEO_EXECUTION_MISSING"})
+        self.states.start_execution.assert_not_called()
+
+    def test_foreign_execution_never_inspected_or_replayed(self):
+        event=self.unresolved()
+        self.job["realVideos"]["scene1"]["requestId"]="foreign"
+        self.assertEqual(self.w.check_one(event)["status"],"REVIEW_VIDEO_EXECUTION_OWNER")
+        self.states.describe_execution.assert_not_called()
+        self.states.start_execution.assert_not_called()
+
     def test_fallback_can_start_monitor_without_eventbridge_start_notification(self):
         self.ddb.get_item.return_value={"Item":self.job}
         self.states.describe_execution.return_value={"status":"RUNNING"}

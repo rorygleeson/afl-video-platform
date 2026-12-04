@@ -229,6 +229,45 @@ def ensure_monitor_for_existing_image_job(event):
     return {"status": "MONITORING_STARTED_BY_RECONCILER"}
 
 
+def inspect_unresolved_video(job, scene, record, now):
+    """Classify an existing attempt; never start, redrive or poll Google here."""
+    status = record.get("status")
+    wait_status = ("WAIT_UNKNOWN_PAID_SUBMISSION" if status == "SUBMISSION_UNKNOWN"
+                   else "WAIT_VIDEO_PROCESSING")
+    updated = (when(record.get("updatedAt")) or when(record.get("submissionStartedAt"))
+               or when(record.get("submittedAt")) or when(record.get("createdAt")))
+    if not updated or (now - updated).total_seconds() < MIN_AGE_SECONDS:
+        return {"continue": True, "status": wait_status}
+    job_id = job["jobId"]
+    approval = (job.get("paidVideoApprovals") or {}).get(scene) or {}
+    name = approval.get("executionName")
+    if (scene not in SCENES or not isinstance(name, str)
+            or not re.fullmatch(rf"real-{job_id}-{scene}(?:-r(?:[2-9]|10))?", name)
+            or record.get("requestId") != name):
+        return {"continue": False, "status": "REVIEW_VIDEO_EXECUTION_OWNER"}
+    try:
+        execution = STATES.describe_execution(executionArn=arn_for(VIDEO_ARN, name))
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") == "ExecutionDoesNotExist":
+            # A missing execution is not evidence Google rejected the POST.
+            return {"continue": False, "status": "REVIEW_VIDEO_EXECUTION_MISSING"}
+        LOG.warning("Cannot verify unresolved video execution")
+        return {"continue": True, "status": "WAIT_VIDEO_EXECUTION_CHECK"}
+    if execution.get("status") == "RUNNING":
+        return {"continue": True, "status": wait_status}
+    if execution.get("status") not in ("FAILED", "TIMED_OUT", "ABORTED", "SUCCEEDED"):
+        return {"continue": True, "status": "WAIT_VIDEO_EXECUTION_CHECK"}
+    stopped = execution.get("stopDate")
+    if (not isinstance(stopped, datetime) or stopped.tzinfo is None
+            or (now - stopped).total_seconds() < MIN_AGE_SECONDS):
+        return {"continue": True, "status": "WAIT_VIDEO_EXECUTION_SETTLEMENT"}
+    interaction = record.get("interactionId")
+    known = isinstance(interaction, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,256}", interaction)
+    reason = ("REVIEW_EXISTING_GOOGLE_INTERACTION" if known
+              else "REVIEW_UNKNOWN_GOOGLE_ACCEPTANCE")
+    return {"continue": False, "status": reason}
+
+
 def check_one(event):
     """Read exactly one job. Never scan or directly start a paid workflow."""
     job_id = event.get("jobId")
@@ -297,13 +336,11 @@ def check_one(event):
             return {"continue": True, "status": outcome}
         # Do not launch a second worker for an in-flight/uncertain assembly.
         return {"continue": True, "status": "ASSEMBLY_IN_PROGRESS_OR_REVIEW"}
-    for record in (job.get("realVideos") or {}).values():
+    for scene, record in (job.get("realVideos") or {}).items():
         if record.get("status") == "FAILED":
             return {"continue": False, "status": "REVIEW_VIDEO_FAILED"}
-        if record.get("status") == "SUBMISSION_UNKNOWN":
-            # Worker records this BEFORE its paid POST, so it may be a normal
-            # transient in-flight state. Keep monitoring but never resubmit.
-            return {"continue": True, "status": "WAIT_UNKNOWN_PAID_SUBMISSION"}
+        if record.get("status") in ("SUBMISSION_UNKNOWN", "PROCESSING"):
+            return inspect_unresolved_video(job, scene, record, now)
     outcome = reconcile(job, now)
     if outcome.startswith("REVIEW"):
         return {"continue": False, "status": outcome}
