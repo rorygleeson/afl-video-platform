@@ -232,6 +232,7 @@ jobs:
           python3 scripts/check_deployment_ownership.py --enforce
           python3 -m unittest discover -s tests -p 'test_recovery_release_permission.py' -v
           python3 -m unittest discover -s tests -p 'test_handoff_watchdog.py' -v
+          python3 -m unittest discover -s tests -p 'test_poll_redrive.py' -v
       - name: Assume existing GitHub OIDC deployment role
         uses: aws-actions/configure-aws-credentials@v4
         with:
