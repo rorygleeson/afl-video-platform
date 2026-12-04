@@ -532,6 +532,40 @@ def release(job, scene, request):
     return {"status": "RELEASED", "scope": "SCENE_ONLY"}
 
 
+def save_accepted_interaction(job, scene, request, interaction):
+    """Retry only the owned DynamoDB checkpoint, never the Google POST."""
+    checkpoint = {"interactionId": interaction,
+                  "submittedAt": datetime.now(timezone.utc).isoformat()}
+    transient_codes = {"InternalServerError", "ProvisionedThroughputExceededException",
+                       "ThrottlingException", "RequestLimitExceeded",
+                       "TransactionConflictException", "ConditionalCheckFailedException"}
+    for attempt in range(2):
+        try:
+            transition(job, scene, request, "SUBMISSION_UNKNOWN", "PROCESSING", checkpoint)
+            return
+        except Exception as exc:
+            # A lost acknowledgement can mean the original write succeeded.
+            # Read consistently and accept only the exact owned interaction.
+            try:
+                record = owner_record(job, scene, request)
+            except Exception:
+                raise exc from None
+            if (record.get("status") == "PROCESSING"
+                    and record.get("interactionId") == interaction):
+                return
+            if (record.get("status") != "SUBMISSION_UNKNOWN"
+                    or record.get("interactionId") not in (None, "", interaction)):
+                raise ContractError("Accepted interaction checkpoint conflicts with current state") from None
+            retryable = (isinstance(exc, (TimeoutError, ConnectionError))
+                         or isinstance(exc, ClientError)
+                         and exc.response.get("Error", {}).get("Code") in transient_codes
+                         or type(exc).__name__ in ("ReadTimeoutError", "ConnectTimeoutError",
+                                                    "EndpointConnectionError", "ConnectionClosedError"))
+            if attempt == 1 or not retryable:
+                raise
+    raise AssertionError("Unreachable checkpoint state")
+
+
 def submit(job, scene, request):
     require_paid_unlock(job, scene, request)
     record = owner_record(job, scene, request)
@@ -592,9 +626,7 @@ def submit(job, scene, request):
     interaction = result.get("id", "")
     if not isinstance(interaction, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,256}", interaction):
         raise UnknownSubmission("No safe Google interaction ID; do not retry paid call")
-    transition(job, scene, request, "SUBMISSION_UNKNOWN", "PROCESSING",
-               {"interactionId": interaction,
-                "submittedAt": datetime.now(timezone.utc).isoformat()})
+    save_accepted_interaction(job, scene, request, interaction)
     return {"status": "PROCESSING", "interactionId": interaction}
 
 

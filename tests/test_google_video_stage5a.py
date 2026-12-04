@@ -381,6 +381,62 @@ class GoogleVideoAdapterTests(unittest.TestCase):
                 w.submit(job, scene, request)
             paid.assert_called_once()
 
+    def test_accepted_checkpoint_retries_only_dynamodb_after_timeout(self):
+        w = self.worker
+        job, scene, request = self.event["jobId"], "scene1", "request-12345678"
+        record = {"requestId": request, "status": "SUBMISSION_UNKNOWN"}
+        with (patch.object(w, "owner_record", return_value=record),
+              patch.object(w, "transition", side_effect=[TimeoutError(), None]) as write,
+              patch.object(w, "google_json") as google):
+            w.save_accepted_interaction(job, scene, request, "accepted-123")
+            self.assertEqual(write.call_count, 2)
+            self.assertEqual(write.call_args_list[0], write.call_args_list[1])
+            google.assert_not_called()
+
+    def test_accepted_checkpoint_recognises_lost_write_ack(self):
+        w = self.worker
+        record = {"status": "PROCESSING", "interactionId": "accepted-123"}
+        with (patch.object(w, "owner_record", return_value=record),
+              patch.object(w, "transition", side_effect=TimeoutError()) as write,
+              patch.object(w, "google_json") as google):
+            w.save_accepted_interaction(self.event["jobId"], "scene1", "request-12345678", "accepted-123")
+            write.assert_called_once()
+            google.assert_not_called()
+
+    def test_accepted_checkpoint_stops_on_conflicting_state_or_interaction(self):
+        w = self.worker
+        for record in ({"status": "PROCESSING", "interactionId": "different"},
+                       {"status": "FAILED"},
+                       {"status": "SUBMISSION_UNKNOWN", "interactionId": "different"}):
+            with self.subTest(record=record):
+                with (patch.object(w, "owner_record", return_value=record),
+                      patch.object(w, "transition", side_effect=TimeoutError()) as write,
+                      patch.object(w, "google_json") as google):
+                    with self.assertRaises(w.ContractError):
+                        w.save_accepted_interaction(self.event["jobId"], "scene1", "request-12345678", "accepted-123")
+                    write.assert_called_once()
+                    google.assert_not_called()
+
+    def test_accepted_checkpoint_bounded_when_database_remains_unavailable(self):
+        w = self.worker
+        with (patch.object(w, "owner_record", return_value={"status": "SUBMISSION_UNKNOWN"}),
+              patch.object(w, "transition", side_effect=TimeoutError()) as write,
+              patch.object(w, "google_json") as google):
+            with self.assertRaises(TimeoutError):
+                w.save_accepted_interaction(self.event["jobId"], "scene1", "request-12345678", "accepted-123")
+            self.assertEqual(write.call_count, 2)
+            google.assert_not_called()
+
+    def test_accepted_checkpoint_never_retries_on_owner_mismatch(self):
+        w = self.worker
+        with (patch.object(w, "owner_record", side_effect=w.ContractError("ownership mismatch")),
+              patch.object(w, "transition", side_effect=TimeoutError()) as write,
+              patch.object(w, "google_json") as google):
+            with self.assertRaises(TimeoutError):
+                w.save_accepted_interaction(self.event["jobId"], "scene1", "request-12345678", "accepted-123")
+            write.assert_called_once()
+            google.assert_not_called()
+
     def test_read_only_diagnosis_uses_recorded_interaction_and_never_submits_paid_request(self):
         w = self.worker
         job = "a" * 32
