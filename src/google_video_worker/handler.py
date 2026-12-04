@@ -428,6 +428,44 @@ def owner_record(job, scene, request):
     return record
 
 
+def paid_admission_condition(names, values):
+    """Atomic fence for new paid work; never use for accepted-result writes."""
+    names.update({"#jobState": "status", "#fenceSeq": "videoSequence",
+                  "#fenceState": "status", "#fenceVideos": "realVideos",
+                  "#fenceApprovals": "paidVideoApprovals"})
+    values.update({":fenceComplete": "COMPLETED", ":fenceBlocked": "BLOCKED",
+                   ":fenceFailed": "FAILED", ":fenceLimit": 10,
+                   ":fenceP1": "failed", ":fenceP2": "cancelled",
+                   ":fenceP3": "incomplete", ":fenceP4": "budget_exceeded"})
+    terms = ["#jobState = :fenceComplete", "attribute_not_exists(assembly)",
+             "(attribute_not_exists(#fenceSeq) OR #fenceSeq.#fenceState <> :fenceBlocked)"]
+    for i, scene in enumerate(sorted(SCENES)):
+        key = f"#fenceScene{i}"
+        names[key] = scene
+        video = f"#fenceVideos.{key}"
+        approval = f"#fenceApprovals.{key}"
+        terms.append(f"(attribute_not_exists({video}.#fenceState) OR "
+                     f"{video}.#fenceState <> :fenceFailed OR "
+                     f"attribute_not_exists({video}.providerFinalStatus) OR "
+                     f"NOT ({video}.providerFinalStatus IN (:fenceP1, :fenceP2, :fenceP3, :fenceP4)) OR "
+                     f"attribute_not_exists({approval}.attemptNumber) OR "
+                     f"{approval}.attemptNumber < :fenceLimit)")
+    return " AND ".join(terms)
+
+
+def paid_admission_update(scene, request, **kwargs):
+    names = kwargs.setdefault("ExpressionAttributeNames", {})
+    values = kwargs.setdefault("ExpressionAttributeValues", {})
+    names.update({"#paidScene": scene, "#paidStatus": "status"})
+    values.update({":paidOwner": request, ":paidRequested": "REQUESTED"})
+    kwargs["ConditionExpression"] = (
+        "(" + kwargs["ConditionExpression"] + ") AND " +
+        paid_admission_condition(names, values) +
+        " AND paidVideoApprovals.#paidScene.executionName = :paidOwner"
+        " AND paidVideoApprovals.#paidScene.#paidStatus = :paidRequested")
+    return JOBS.update_item(**kwargs)
+
+
 def transition(job, scene, request, old, new, extra=None):
     expr = "SET realVideos.#scene.#status = :new, realVideos.#scene.updatedAt = :now"
     names = {"#scene": scene, "#status": "status"}
@@ -441,7 +479,9 @@ def transition(job, scene, request, old, new, extra=None):
         expr += f", realVideos.#scene.{placeholder} = {v}"
         names[placeholder] = key
         values[v] = value
-    JOBS.update_item(
+    update = (lambda **kwargs: paid_admission_update(scene, request, **kwargs)) if (
+        old == "PREPARED" and new == "SUBMISSION_UNKNOWN") else JOBS.update_item
+    update(
         Key={"jobId": job}, UpdateExpression=expr,
         ConditionExpression="realVideos.#scene.requestId = :owner AND realVideos.#scene.#status = :old",
         ExpressionAttributeNames=names,
@@ -510,7 +550,7 @@ def claim(job, scene, request):
         ConditionExpression="attribute_exists(jobId)",
         ExpressionAttributeValues={":empty": {}},
     )
-    JOBS.update_item(
+    paid_admission_update(scene, request,
         Key={"jobId": job},
         UpdateExpression="SET realVideos.#scene = :value",
         ConditionExpression="attribute_exists(jobId) AND attribute_not_exists(realVideos.#scene)",
