@@ -230,6 +230,8 @@ jobs:
           python3 -m pip install --disable-pip-version-check 'boto3>=1.35,<2'
           python3 -m py_compile scripts/release_recovery_tracking.py src/api/handler.py src/handoff_watchdog/handler.py
           python3 scripts/check_deployment_ownership.py --enforce
+          python3 -m unittest discover -s tests -p 'test_recovery_release_permission.py' -v
+          python3 -m unittest discover -s tests -p 'test_handoff_watchdog.py' -v
       - name: Assume existing GitHub OIDC deployment role
         uses: aws-actions/configure-aws-credentials@v4
         with:
