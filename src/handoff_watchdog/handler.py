@@ -265,7 +265,10 @@ def inspect_unresolved_video(job, scene, record, now):
     known = isinstance(interaction, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,256}", interaction)
     reason = ("REVIEW_EXISTING_GOOGLE_INTERACTION" if known
               else "REVIEW_UNKNOWN_GOOGLE_ACCEPTANCE")
-    return {"continue": False, "status": reason}
+    result = {"continue": False, "status": reason}
+    if known and status == "PROCESSING" and execution.get("status") == "FAILED":
+        result["recoveryCandidate"] = {"sceneId": scene, "requestId": name}
+    return result
 
 
 def check_one(event):
@@ -368,6 +371,22 @@ def record_recovery_issue(job_id, reason):
         raise RuntimeError("API did not confirm recovery issue persistence")
 
 
+def recover_existing_interaction(job_id, candidate):
+    """Request one guarded API redrive; never invoke Google or start SFN here."""
+    try:
+        result = API.invoke(FunctionName=API_ARN, InvocationType="RequestResponse",
+            Payload=json.dumps({"op": "recover_existing_google_interaction",
+                "jobId": job_id, "sceneId": candidate["sceneId"],
+                "requestId": candidate["requestId"]}).encode())
+        if result.get("FunctionError"):
+            return "RECOVERY_REDRIVE_REVIEW"
+        answer = json.loads(result["Payload"].read())
+        return answer.get("status") if isinstance(answer, dict) else "RECOVERY_REDRIVE_REVIEW"
+    except Exception:
+        LOG.warning("Recovery invocation outcome uncertain; existing review retained")
+        return "RECOVERY_REDRIVE_REVIEW"
+
+
 def needs_durable_review(status):
     return (isinstance(status, str) and
             (status.startswith("REVIEW_") or status in (
@@ -382,7 +401,12 @@ def lambda_handler(event, context):
         return ensure_monitor_for_existing_image_job(event)
     if event.get("op") == "check" and isinstance(event.get("input"), dict):
         result = check_one(event["input"])
+        candidate = result.pop("recoveryCandidate", None)
         if needs_durable_review(result.get("status")):
             record_recovery_issue(event["input"].get("jobId"), result["status"])
+        if candidate:
+            status = recover_existing_interaction(event["input"].get("jobId"), candidate)
+            if status in ("RECOVERY_REDRIVE_STARTED", "RECOVERY_REDRIVE_RUNNING", "RECOVERY_REDRIVE_WAIT"):
+                return {"continue": True, "status": status}
         return result
     return {"continue": False, "status": "IGNORED_INVALID_REQUEST"}

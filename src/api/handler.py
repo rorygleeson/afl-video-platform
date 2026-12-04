@@ -1514,9 +1514,159 @@ def record_recovery_issue(event):
     return {"status": "RECOVERY_ISSUE_RECORDED"}
 
 
+# Native redrive is allowed only for an explicitly verified post-Submit
+# execution. Wait beyond the deployed worker's 300-second Lambda timeout
+# so an old in-flight invocation cannot compete with a recovered poll.
+POLL_REDRIVE_SETTLE_SECONDS = 360
+
+
+def approved_poll_redrive_definition(definition):
+    """Fail closed on historical ASL drift; the resumed suffix cannot Submit."""
+    if not isinstance(definition, dict) or not GOOGLE_WORKER_ARN:
+        return False
+    states = definition.get("States")
+    if not isinstance(states, dict) or set(states) != {
+            "PaidGate", "Claim", "Submit", "WaitForVideo", "PollVideo",
+            "InspectVideo", "Finalize", "UnexpectedStatus"}:
+        return False
+    def task(op, **extra):
+        return {"Type": "Task", "Resource": "arn:aws:states:::lambda:invoke",
+                "Parameters": {"FunctionName": GOOGLE_WORKER_ARN, "Payload": {
+                    "op": op, "jobId.$": "$.jobId", "sceneId.$": "$.sceneId",
+                    "requestId.$": "$$.Execution.Name"}}, **extra}
+    expected = {
+        "Submit": task("submit", ResultPath="$.submit", Next="WaitForVideo"),
+        "WaitForVideo": {"Type": "Wait", "Seconds": 20, "Next": "PollVideo"},
+        "PollVideo": task("poll", ResultPath="$.polled", Retry=[{
+            "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 10,
+            "MaxAttempts": 3, "BackoffRate": 2}], Next="InspectVideo"),
+        "InspectVideo": {"Type": "Choice", "Choices": [
+            {"Variable": "$.polled.Payload.status", "StringEquals": value, "Next": target}
+            for value, target in (("WAITING", "WaitForVideo"),
+                                  ("COMPLETED", "Finalize"), ("FAILED", "Finalize"))],
+            "Default": "UnexpectedStatus"},
+        "Finalize": task("finalize", End=True),
+        "UnexpectedStatus": {"Type": "Fail", "Error": "UnexpectedGoogleStatus",
+                             "Cause": "Manual reconciliation is required. Do not resubmit."},
+    }
+    return (set(definition) <= {"Comment", "StartAt", "TimeoutSeconds", "States"}
+            and definition.get("StartAt") == "PaidGate"
+            and definition.get("TimeoutSeconds") == 3600
+            and all(states.get(name) == state for name, state in expected.items()))
+
+
+def approved_poll_redrive_history(history):
+    """One complete bounded reverse history; no raw execution data needed."""
+    if history.get("nextToken"):
+        return False
+    events = history.get("events") or []
+    if not events or events[0].get("type") != "ExecutionFailed":
+        return False
+    ids = [e.get("id") for e in events]
+    if any(type(i) is not int for i in ids) or ids != list(range(ids[0], 0, -1)):
+        return False
+    if events[-1].get("type") != "ExecutionStarted":
+        return False
+    if any(e.get("type") == "ExecutionRedriven" for e in events):
+        return False
+    last_entered = next((e for e in events if str(e.get("type", "")).endswith("StateEntered")), {})
+    if (last_entered.get("type") != "TaskStateEntered"
+            or last_entered.get("stateEnteredEventDetails", {}).get("name") != "PollVideo"):
+        return False
+    submit_exits = [e for e in events if e.get("type") == "TaskStateExited"
+                    and e.get("stateExitedEventDetails", {}).get("name") == "Submit"]
+    return (len(submit_exits) == 1
+            and submit_exits[0]["id"] < last_entered["id"])
+
+
+def recover_existing_google_interaction(event):
+    """IAM-internal, one native redrive of a proven failed poll. Never StartExecution."""
+    job_id, scene, owner = (event.get(k) for k in ("jobId", "sceneId", "requestId"))
+    review = {"status": "RECOVERY_REDRIVE_REVIEW"}
+    if (not isinstance(job_id, str) or not JOB_RE.fullmatch(job_id)
+            or scene not in VIDEO_SCENES or not isinstance(owner, str)
+            or not re.fullmatch(rf"real-{job_id}-{scene}(?:-r(?:[2-9]|10))?", owner)
+            or not GOOGLE_STATE_MACHINE_ARN or REAL_VIDEO_MODE != "ENABLED"):
+        return review
+    job = get_job(job_id)
+    if (not job or job.get("status") != "COMPLETED"
+            or job.get("autoVideoConsent") is not True or job.get("assembly")
+            or (job.get("videoSequence") or {}).get("status") != "APPROVED"
+            or definitive_failure(job)):
+        return review
+    approval = (job.get("paidVideoApprovals") or {}).get(scene) or {}
+    record = (job.get("realVideos") or {}).get(scene) or {}
+    interaction = record.get("interactionId")
+    if (approval.get("executionName") != owner or approval.get("status") != "REQUESTED"
+            or record.get("requestId") != owner or record.get("status") != "PROCESSING"
+            or not isinstance(interaction, str)
+            or not re.fullmatch(r"[A-Za-z0-9_-]{1,256}", interaction)):
+        return review
+    arn = GOOGLE_STATE_MACHINE_ARN.replace(":stateMachine:", ":execution:", 1) + ":" + owner
+    try:
+        execution = STATES.describe_execution(executionArn=arn)
+        if execution.get("status") == "RUNNING":
+            return {"status": "RECOVERY_REDRIVE_RUNNING"}
+        if (execution.get("status") != "FAILED" or execution.get("redriveStatus") != "REDRIVABLE"
+                or execution.get("redriveCount") != 0 or record.get("recoveryRedriveRequestedAt")):
+            return review
+        stopped = execution.get("stopDate")
+        if not isinstance(stopped, datetime) or stopped.tzinfo is None:
+            return review
+        if (datetime.now(timezone.utc) - stopped).total_seconds() < POLL_REDRIVE_SETTLE_SECONDS:
+            return {"status": "RECOVERY_REDRIVE_WAIT"}
+        historical = STATES.describe_state_machine_for_execution(executionArn=arn)
+        if not approved_poll_redrive_definition(json.loads(historical["definition"])):
+            return review
+        history = STATES.get_execution_history(executionArn=arn, reverseOrder=True,
+                                               maxResults=1000, includeExecutionData=False)
+        if not approved_poll_redrive_history(history):
+            return review
+    except (ClientError, ValueError, KeyError, TypeError):
+        LOG.warning("Existing Google operation could not be safely verified for redrive")
+        return review
+    # Reserve once before asking AWS to redrive. Unknown reservation or AWS
+    # acknowledgement is not permission to try again. No new provider POST.
+    try:
+        DDB.update_item(Key={"jobId": job_id},
+            UpdateExpression="SET realVideos.#scene.recoveryRedriveRequestedAt = :now",
+            ConditionExpression=(
+                "#state = :completed AND autoVideoConsent = :yes "
+                "AND videoSequence.#state = :approved AND attribute_not_exists(assembly) "
+                "AND paidVideoApprovals.#scene.executionName = :owner "
+                "AND paidVideoApprovals.#scene.#state = :requested "
+                "AND realVideos.#scene.requestId = :owner "
+                "AND realVideos.#scene.#state = :processing "
+                "AND realVideos.#scene.interactionId = :interaction "
+                "AND attribute_not_exists(realVideos.#scene.recoveryRedriveRequestedAt)"),
+            ExpressionAttributeNames={"#scene": scene, "#state": "status"},
+            ExpressionAttributeValues={":now": datetime.now(timezone.utc).isoformat(),
+                ":completed": "COMPLETED", ":yes": True, ":approved": "APPROVED",
+                ":owner": owner, ":requested": "REQUESTED", ":processing": "PROCESSING",
+                ":interaction": interaction})
+    except Exception:
+        LOG.warning("Existing interaction redrive reservation unavailable; no redrive sent")
+        return review
+    try:
+        # Check AWS once more after the atomic reservation. Never redrive a
+        # running, already redriven or otherwise changed execution.
+        current = STATES.describe_execution(executionArn=arn)
+        if (current.get("status") != "FAILED" or current.get("redriveStatus") != "REDRIVABLE"
+                or current.get("redriveCount") != 0 or current.get("stopDate") != stopped):
+            return review
+        token = hashlib.sha256(("poll-redrive:" + arn).encode()).hexdigest()
+        STATES.redrive_execution(executionArn=arn, clientToken=token)
+    except Exception:
+        LOG.warning("Existing interaction redrive outcome requires review; reservation retained")
+        return review
+    return {"status": "RECOVERY_REDRIVE_STARTED"}
+
+
 def lambda_handler(event, context):
     # Internal IAM-authorised watchdog invocation only. Public API Gateway
     # wraps caller JSON inside "body", not the top-level Lambda event.
+    if event.get("op") == "recover_existing_google_interaction":
+        return recover_existing_google_interaction(event)
     if event.get("op") == "record_recovery_issue":
         return record_recovery_issue(event)
     if event.get("op") == "reconcile_assembly":
