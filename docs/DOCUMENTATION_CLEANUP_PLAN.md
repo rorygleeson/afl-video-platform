@@ -14,18 +14,18 @@ Started 4 December 2026. Documentation only. Source baseline: main commit dde4c6
 
 | Order | Document / subject | Status |
 |---|---|---|
-| 1 | README.md (docs index) | In progress |
-| 2 | CI_CD.md (canonical deployment guide; historical DEPLOYMENT.md retained for existing tests) | In progress |
-| 3 | ARCHITECTURE.md and EVENT_DRIVEN_ARCHITECTURE.md | Pending |
-| 4 | INFRASTRUCTURE.md | Pending |
-| 5 | Security and GOOGLE_WIF.md | Pending |
-| 6 | API_ENDPOINTS.md and OpenAPI alignment review (no spec changes without separate scope) | Pending |
-| 7 | JOB_STATUSES.md | Pending |
-| 8 | RETRIES_AND_TIMEOUTS.md and RESILIENCY_ROADMAP.md | Pending |
-| 9 | FAILURE_RECOVERY_RUNBOOK.md and RESOURCE_CLEANUP.md | Pending |
-| 10 | VIDEO_PROMPTS.md and provider configuration | Pending |
-| 11 | Root README.md | Pending |
-| 12 | Archive, cross-document review, link/CI validation, image pass | Pending |
+| 1 | README.md (docs index) | Text drafted; validation pending |
+| 2 | CI_CD.md (canonical deployment guide; historical DEPLOYMENT.md retained for existing tests) | Text drafted; validation pending |
+| 3 | ARCHITECTURE.md and EVENT_DRIVEN_ARCHITECTURE.md | Text drafted; validation pending |
+| 4 | INFRASTRUCTURE.md | Text drafted; validation pending |
+| 5 | Security and GOOGLE_WIF.md | Text drafted; validation pending |
+| 6 | API_ENDPOINTS.md and OpenAPI alignment review (no spec changes without separate scope) | Text drafted; validation pending |
+| 7 | JOB_STATUSES.md | Text drafted; validation pending |
+| 8 | RETRIES_AND_TIMEOUTS.md and RESILIENCY_ROADMAP.md | Text drafted; validation pending |
+| 9 | FAILURE_RECOVERY_RUNBOOK.md and RESOURCE_CLEANUP.md | Text drafted; validation pending |
+| 10 | VIDEO_PROMPTS.md and provider configuration | Text drafted; validation pending |
+| 11 | Root README.md | Text drafted; validation pending |
+| 12 | Archive, cross-document review, link/CI validation, image pass | Text drafted; validation pending |
 
 ## Planned images (deferred)
 
@@ -42,3 +42,5 @@ Reuse existing accurate diagrams; these are proposed slots, not a requirement fo
 ## Acceptance
 
 All changed paths are Markdown; existing documentation tests pass unmodified; relative links resolve; historical evidence remains accessible; active docs agree on current behaviour and evidence level. No deployment requested.
+
+Text consolidation committed. Image creation deferred. Existing OpenAPI JSON and tests deliberately unchanged. CI and final link review remain required.
