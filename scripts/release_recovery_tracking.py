@@ -48,7 +48,52 @@ def repack(old, before, after):
     return result
 
 
-def inspected_changes(cf, stack, name, logical):
+WATCHDOG_STACK = "afl-app-dev-handoff-watchdog"
+WATCHDOG_FUNCTION = "afl-app-dev-handoff-watchdog"
+WATCHDOG_RULE = "afl-app-dev-handoff-watchdog-image-start"
+
+
+def verify_watchdog_permission(cf, lam):
+    """Verify the precise CFN-owned EventBridge grant, not a broad equivalent."""
+    def physical(logical):
+        return cf.describe_stack_resource(StackName=WATCHDOG_STACK,
+            LogicalResourceId=logical)["StackResourceDetail"]["PhysicalResourceId"]
+    if physical("WatchdogLambda") != WATCHDOG_FUNCTION or physical("EveryMinute") != WATCHDOG_RULE:
+        raise ValueError("Unexpected watchdog function or rule identity")
+    sid = physical("InvokeFromEventBridge")
+    arn = f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:{WATCHDOG_FUNCTION}"
+    rule = f"arn:aws:events:{REGION}:{ACCOUNT}:rule/{WATCHDOG_RULE}"
+    policy = json.loads(lam.get_policy(FunctionName=WATCHDOG_FUNCTION)["Policy"])
+    matches = [s for s in policy.get("Statement", []) if s.get("Sid") == sid]
+    expected = {"Sid": sid, "Effect": "Allow", "Principal": {"Service": "events.amazonaws.com"},
+                "Action": "lambda:InvokeFunction", "Resource": arn,
+                "Condition": {"ArnLike": {"AWS:SourceArn": rule}}}
+    if matches != [expected]:
+        raise ValueError("Watchdog EventBridge grant does not match exact expected policy")
+    # SID may change if CFN recreates the permission; semantics must not.
+    return {k: v for k, v in expected.items() if k != "Sid"}
+
+
+def watchdog_permission_dependency(resource):
+    if (resource.get("LogicalResourceId") != "InvokeFromEventBridge"
+            or resource.get("ResourceType") != "AWS::Lambda::Permission"
+            or resource.get("Action") != "Modify"
+            or resource.get("Replacement") != "Conditional"):
+        return False
+    expected = {"FunctionName": "WatchdogLambda.Arn", "SourceArn": "EveryMinute.Arn"}
+    details = resource.get("Details", [])
+    return bool(details) and all(
+        d.get("Evaluation") == "Dynamic"
+        and d.get("ChangeSource") == "ResourceAttribute"
+        and d.get("Target", {}).get("Attribute") == "Properties"
+        and d.get("Target", {}).get("RequiresRecreation") == "Always"
+        and d.get("Target", {}).get("Name") in expected
+        and d.get("CausingEntity") == expected[d["Target"]["Name"]]
+        for d in details
+    )
+
+
+def inspected_changes(cf, stack, name, logical, verified_watchdog_permission=False):
     first = cf.describe_change_set(StackName=stack, ChangeSetName=name)
     if first["Status"] != "CREATE_COMPLETE":
         raise ValueError("CloudFormation preview not complete")
@@ -102,7 +147,13 @@ def inspected_changes(cf, stack, name, logical):
                 and d.get("Target", {}).get("RequiresRecreation") in ("Never", None)
                 for d in details)
         )
-        if exact_code:
+        if (logical == "WatchdogLambda" and verified_watchdog_permission
+                and watchdog_permission_dependency(r)):
+            descriptions.append({"logical_id": ident, "action": "Modify",
+                                 "replacement": "Conditional",
+                                 "verified_existing_eventbridge_grant": True,
+                                 "properties": sorted({d["Target"]["Name"] for d in details})})
+        elif exact_code:
             seen_code = True
             descriptions.append({"logical_id": ident, "action": "Modify", "property": "Code"})
         elif exact_dynamic:
@@ -182,6 +233,7 @@ def main():
         if (live["State"] != "Active" or live["LastUpdateStatus"] != "Successful"
                 or live["CodeSha256"] != digest(old)):
             raise ValueError(label + ": live Lambda differs from CFN artifact")
+        permission = verify_watchdog_permission(cf, lam) if label == "watchdog" else None
         package = repack(old, before, source)
         if digest(package) == live["CodeSha256"]:
             raise ValueError(label + ": code already deployed, do not rerun")
@@ -191,6 +243,7 @@ def main():
                          "function": function, "logical": logical, "params": params,
                          "parameter": key_param, "old_sha": live["CodeSha256"],
                          "new_sha": digest(package), "key": key, "package": package,
+                         "permission": permission,
                          "change_name": f"recovery-{os.environ['GITHUB_RUN_ID']}-{index}"})
     executed = set()
     created = set()
@@ -208,12 +261,14 @@ def main():
                 StackName=plan["stack"], ChangeSetName=plan["change_name"],
                 WaiterConfig={"Delay": 5, "MaxAttempts": 48})
             plan["change_id"], plan["changes"] = inspected_changes(
-                cf, plan["stack"], plan["change_name"], plan["logical"])
+                cf, plan["stack"], plan["change_name"], plan["logical"],
+                verified_watchdog_permission=plan["permission"] is not None)
         record = {"verdict": "SAFE_RECOVERY_PREVIEW",
                   "base_commit": BASE_COMMIT,
                   "plans": [{"label": p["label"], "stack_id": p["stack_id"],
                              "old_sha": p["old_sha"], "new_sha": p["new_sha"],
-                             "artifact_key": p["key"], "changes": p["changes"]}
+                             "artifact_key": p["key"], "changes": p["changes"],
+                             "verified_permission": p["permission"]}
                             for p in packages]}
         Path("recovery-preview.json").write_text(json.dumps(record, indent=2) + "\n")
         print("RECOVERY_CODE_ONLY_PREVIEW_VERIFIED", json.dumps(record["plans"]), flush=True)
@@ -228,6 +283,8 @@ def main():
                     or {x["ParameterKey"]: x["ParameterValue"] for x in current["Parameters"]} != plan["params"]
                     or lam.get_function_configuration(FunctionName=plan["function"])["CodeSha256"] != plan["old_sha"]):
                 raise ValueError("Live stack/code changed since preview: " + plan["label"])
+            if plan["permission"] is not None and verify_watchdog_permission(cf, lam) != plan["permission"]:
+                raise ValueError("Watchdog permission changed before release")
             try:
                 existing = s3.get_object(Bucket=ARTIFACT_BUCKET, Key=plan["key"])["Body"].read()
                 if existing != plan["package"]:
@@ -243,6 +300,8 @@ def main():
             after = lam.get_function_configuration(FunctionName=plan["function"])
             if after["CodeSha256"] != plan["new_sha"] or after["LastUpdateStatus"] != "Successful":
                 raise ValueError("Deployed Lambda hash/health mismatch: " + plan["label"])
+            if plan["permission"] is not None and verify_watchdog_permission(cf, lam) != plan["permission"]:
+                raise ValueError("Watchdog permission changed after release")
             print("RECOVERY_LAMBDA_DEPLOYED_AND_VERIFIED", plan["label"], plan["new_sha"], flush=True)
         print("RECOVERY_API_AND_WATCHDOG_DEPLOYED_AND_VERIFIED", flush=True)
     finally:
