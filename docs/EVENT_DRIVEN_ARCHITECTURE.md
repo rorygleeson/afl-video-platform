@@ -19,8 +19,4 @@ A reservation is a durable intent, not proof the next workflow started. Named ex
 
 ## Failure boundaries
 
-Image and video completion rules have a 3600-second event age and up to 24 retries; watchdog event rule has up to 12 retries. There is no EventBridge target dead-letter queue in these reviewed rules. Lambda's own asynchronous queue is a separate delivery layer. A successful function execution returning NEXT_SCENE_HANDOFF_NEEDS_REVIEW or ASSEMBLY_HANDOFF_NEEDS_REVIEW is not a transport failure and need not trigger delivery retry.
-
-The per-job watchdog checks every 60 seconds within a 7200-second lifetime. It replays eligible completion handoffs and records stale/foreign/unknown attempts for review. The five-minute image reconciler is separate and bounded; monitoring coverage is not exhaustive. Known accepted Google interactions can be recovered by one tightly guarded native poll-only redrive, never by a new POST. See [recovery runbook](FAILURE_RECOVERY_RUNBOOK.md).
-
-The old ED-01 Claim context mismatch is corrected in current source; it is not an active defect. RA-04 terminal-state fencing is pending separately. Full live dropped-event and failure injection remain outstanding.
+See [RESILIENCE.md](RESILIENCE.md) for authoritative failure handling. Compatibility summary: there is no EventBridge target dead-letter queue; Lambda's own asynchronous queue is separate. A successful function execution returning NEXT_SCENE_HANDOFF_NEEDS_REVIEW or ASSEMBLY_HANDOFF_NEEDS_REVIEW is not a transport failure. Watchdog has a 7200-second lifetime.
