@@ -937,6 +937,40 @@ def failed_video_diagnostic(job_id, scene_id):
                               "diagnostic": stored})
 
 
+def paid_admission_condition(names, values):
+    """Atomic fence for new paid work; never use for accepted-result writes."""
+    names.update({"#jobState": "status", "#fenceSeq": "videoSequence",
+                  "#fenceState": "status", "#fenceVideos": "realVideos",
+                  "#fenceApprovals": "paidVideoApprovals"})
+    values.update({":fenceComplete": "COMPLETED", ":fenceBlocked": "BLOCKED",
+                   ":fenceFailed": "FAILED", ":fenceLimit": MAX_VIDEO_ATTEMPTS,
+                   ":fenceP1": "failed", ":fenceP2": "cancelled",
+                   ":fenceP3": "incomplete", ":fenceP4": "budget_exceeded"})
+    terms = ["#jobState = :fenceComplete", "attribute_not_exists(assembly)",
+             "(attribute_not_exists(#fenceSeq) OR #fenceSeq.#fenceState <> :fenceBlocked)"]
+    for i, scene in enumerate(VIDEO_SCENES):
+        key = f"#fenceScene{i}"
+        names[key] = scene
+        video = f"#fenceVideos.{key}"
+        approval = f"#fenceApprovals.{key}"
+        terms.append(f"(attribute_not_exists({video}.#fenceState) OR "
+                     f"{video}.#fenceState <> :fenceFailed OR "
+                     f"attribute_not_exists({video}.providerFinalStatus) OR "
+                     f"NOT ({video}.providerFinalStatus IN (:fenceP1, :fenceP2, :fenceP3, :fenceP4)) OR "
+                     f"attribute_not_exists({approval}.attemptNumber) OR "
+                     f"{approval}.attemptNumber < :fenceLimit)")
+    return " AND ".join(terms)
+
+
+def paid_admission_update(**kwargs):
+    """Attach the terminal fence to the same conditional reservation write."""
+    names = kwargs.setdefault("ExpressionAttributeNames", {})
+    values = kwargs.setdefault("ExpressionAttributeValues", {})
+    kwargs["ConditionExpression"] = (
+        "(" + kwargs["ConditionExpression"] + ") AND " + paid_admission_condition(names, values))
+    return DDB.update_item(**kwargs)
+
+
 def start_real_scene(job_id, scene_id, event):
     """Explicit, atomic, one-attempt-per-scene paid submission for this job."""
     if REAL_VIDEO_MODE != "ENABLED" or not GOOGLE_STATE_MACHINE_ARN:
@@ -1000,7 +1034,7 @@ def start_real_scene(job_id, scene_id, event):
     # Reserve the scene atomically BEFORE starting the workflow. An ambiguous
     # Step Functions response never authorises a second chargeable attempt.
     try:
-        DDB.update_item(
+        paid_admission_update(
             Key={"jobId": job_id},
             UpdateExpression="SET paidVideoApprovals.#scene = :approval",
             ConditionExpression=("attribute_exists(jobId) AND attribute_not_exists(paidVideoApprovals.#scene) "
@@ -1066,7 +1100,7 @@ def start_video_sequence(job_id, event):
                               "error": "Existing paid sequence cannot be resumed automatically"})
     if not existing_sequence:
         try:
-            DDB.update_item(
+            paid_admission_update(
                 Key={"jobId": job_id},
                 # The manual approval activates the same AWS watchdog and
                 # recovery path used by jobs approved during creation.
@@ -1330,7 +1364,7 @@ def retry_failed_real_scene(job_id, scene_id, event):
         "requestFingerprint": fingerprint, "history": previous,
     }
     try:
-        DDB.update_item(
+        paid_admission_update(
             Key={"jobId": job_id},
             UpdateExpression="SET paidVideoApprovals.#scene = :approval REMOVE realVideos.#scene",
             ConditionExpression=(
