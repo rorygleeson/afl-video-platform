@@ -161,6 +161,10 @@ Resources:
                 Effect: Allow
                 Action: [states:DescribeExecution, states:GetExecutionHistory]
                 Resource: !Sub 'arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:execution:afl-app-dev-google-omni:real-*'
+              - Sid: RecoverExistingGoogleExecutionOnly
+                Effect: Allow
+                Action: [states:DescribeStateMachineForExecution, states:RedriveExecution]
+                Resource: !Sub 'arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:execution:afl-app-dev-google-omni:real-*'
               - Sid: StartFinalAssemblyOnly
                 Effect: Allow
                 Action: states:StartExecution
