@@ -381,6 +381,59 @@ class GoogleVideoAdapterTests(unittest.TestCase):
                 w.submit(job, scene, request)
             paid.assert_called_once()
 
+    def test_terminal_race_at_pre_post_checkpoint_never_calls_google(self):
+        from botocore.exceptions import ClientError
+        import io
+        w = self.worker
+        w.PAID_ENABLED, w.MODEL = "true", "gemini-omni-1.2-flash"
+        job, scene = self.event["jobId"], "scene1"
+        request = f"real-{job}-{scene}"
+        item = {"status": "COMPLETED", "paidVideoApprovals": {scene: {
+            "status": "REQUESTED", "executionName": request}},
+            "realVideos": {scene: {"requestId": request, "status": "PREPARED",
+                                   "sourceImageKey": f"results/{job}/{scene}.png"}}}
+        w.S3.get_object.return_value = {"ContentType": "image/png", "Body": io.BytesIO(b"image")}
+        def reject(**kwargs):
+            condition = kwargs["ConditionExpression"]
+            self.assertIn("#jobState = :fenceComplete", condition)
+            self.assertIn("attribute_not_exists(assembly)", condition)
+            self.assertIn("paidVideoApprovals.#paidScene.executionName = :paidOwner", condition)
+            for i in range(3):
+                self.assertIn(f"#fenceApprovals.#fenceScene{i}.attemptNumber < :fenceLimit", condition)
+            raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "UpdateItem")
+        w.JOBS.update_item.side_effect = reject
+        with (patch.object(w, "get_job", return_value=item),
+              patch.object(w, "render_scene", return_value={"durationSeconds": 5,
+                  "videoGenerationEnabled": True, "prompt": "fixture"}),
+              patch.object(w, "checked_gcs_prefix", return_value=None),
+              patch.object(w, "image_payload", return_value={}),
+              patch.object(w, "google_json") as google):
+            with self.assertRaises(ClientError):
+                w.submit(job, scene, request)
+            google.assert_not_called()
+        w.JOBS.update_item.assert_called_once()
+
+    def test_accepted_checkpoint_not_subject_to_new_work_fence(self):
+        w = self.worker
+        w.transition(self.event["jobId"], "scene1", "request-12345678",
+                     "SUBMISSION_UNKNOWN", "PROCESSING", {"interactionId": "accepted"})
+        condition = w.JOBS.update_item.call_args.kwargs["ConditionExpression"]
+        self.assertEqual(condition, "realVideos.#scene.requestId = :owner AND realVideos.#scene.#status = :old")
+
+    def test_claim_has_atomic_owner_and_terminal_fence(self):
+        w = self.worker
+        w.PAID_ENABLED, w.MODEL = "true", "gemini-omni-1.2-flash"
+        job, scene = self.event["jobId"], "scene1"
+        request = f"real-{job}-{scene}"
+        w.JOBS.get_item.return_value = {"Item": {"status": "COMPLETED",
+            "paidVideoApprovals": {scene: {"status": "REQUESTED", "executionName": request}},
+            "scenes": {scene: {"status": "COMPLETED", "resultKey": f"results/{job}/{scene}.png"}}}}
+        w.claim(job, scene, request)
+        condition = w.JOBS.update_item.call_args.kwargs["ConditionExpression"]
+        self.assertIn("#jobState = :fenceComplete", condition)
+        self.assertIn("paidVideoApprovals.#paidScene.executionName = :paidOwner", condition)
+        self.assertIn("attribute_not_exists(realVideos.#scene)", condition)
+
     def test_accepted_checkpoint_retries_only_dynamodb_after_timeout(self):
         w = self.worker
         job, scene, request = self.event["jobId"], "scene1", "request-12345678"
