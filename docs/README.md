@@ -4,8 +4,11 @@
 
 ## Current documentation — read these first
 
+**Consolidation in progress (4 December 2026):** [documentation cleanup plan](DOCUMENTATION_CLEANUP_PLAN.md). The [CI/CD and deployment guide](CI_CD.md) is the new canonical release reference; the original deployment file remains historical. Other sections are being reconciled against latest source before being marked current.
+
 | Document | Authority and purpose |
 |---|---|
+| [CI_CD.md](CI_CD.md) | Current development, tests, guarded releases and rollback. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Current backend-driven image → three sequential videos → assembly flow and data boundaries. |
 | [EVENT_DRIVEN_ARCHITECTURE.md](EVENT_DRIVEN_ARCHITECTURE.md) | Exact AWS status-change events, EventBridge target retries vs Lambda async retries, owner/S3 gates, deduplication and missed-handoff controls. |
 | [FAILURE_RECOVERY_RUNBOOK.md](FAILURE_RECOVERY_RUNBOOK.md) | Read-only incident triage checklist for unknown Google submissions, stuck handoffs, retries and final media loss. |
@@ -62,7 +65,7 @@ The docs contract checker `tests/test_documentation_contract.py` is intended to 
 
 The watchdog is covered within the event-driven handoff diagram; the obsolete UI mockup has been deleted.
 
-**Source verification warning:** `infrastructure/app/google-video.yaml` currently has `Claim.requestId.$ = "$.Execution.Name"` while subsequent tasks use `"$$.Execution.Name"`. This source inconsistency must be compared with the **live** state machine before changing production; track as ED-01 / RA-10. The diagrams depict **intended checkpoint boundaries**, not proof every execution succeeds.
+**Source correction (26 November 2026):** RA-10 historical Claim context mismatch was corrected; see the latest resilience roadmap for deployment evidence. The older mismatch is not an active source finding.
 
 
 ## Operations and incident recovery
