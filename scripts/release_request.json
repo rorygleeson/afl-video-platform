@@ -1,5 +1,5 @@
 {
-  "mode": "google_worker_preview",
+  "mode": "recovery_preview",
   "auto_deploy": true,
-  "request_id": "ra03-checkpoint-20261204"
+  "request_id": "ra03-recovery-20261204"
 }
