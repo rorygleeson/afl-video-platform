@@ -67,6 +67,37 @@ class PollRedriveTests(unittest.TestCase):
         self.states.start_execution.assert_not_called()
         self.api.LAMBDA.invoke.assert_not_called()
 
+    def test_paid_api_reservation_attaches_terminal_fence(self):
+        self.api.paid_admission_update(Key={"jobId": JOB},
+            UpdateExpression="SET paidVideoApprovals.#scene = :approval",
+            ConditionExpression="attribute_not_exists(paidVideoApprovals.#scene)",
+            ExpressionAttributeNames={"#scene": "scene1"},
+            ExpressionAttributeValues={":approval": {"status": "REQUESTED"}})
+        args = self.ddb.update_item.call_args.kwargs
+        condition = args["ConditionExpression"]
+        self.assertIn("attribute_not_exists(paidVideoApprovals.#scene)", condition)
+        self.assertIn("#jobState = :fenceComplete", condition)
+        self.assertIn("attribute_not_exists(assembly)", condition)
+        self.assertIn("#fenceSeq.#fenceState <> :fenceBlocked", condition)
+        for i in range(3):
+            self.assertIn(f"#fenceApprovals.#fenceScene{i}.attemptNumber < :fenceLimit", condition)
+        self.assertEqual(args["ExpressionAttributeValues"][":fenceLimit"], 10)
+
+    def test_initial_scene_reservation_race_does_not_start_workflow(self):
+        self.job["paidVideoApprovals"] = {}
+        self.job["realVideos"] = {}
+        self.job["scenes"] = {s: {"status": "COMPLETED", "resultKey": f"results/{JOB}/{s}.png"}
+                              for s in ("scene1", "scene2", "scene3")}
+        error = ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "UpdateItem")
+        self.ddb.update_item.side_effect = [None, error]
+        result = self.api.start_real_scene(JOB, "scene1", {
+            "body": json.dumps({"confirmPaidScene": "scene1"}),
+            "headers": {"Idempotency-Key": "fixture-race-123"}})
+        self.assertEqual(result["statusCode"], 409)
+        self.assertIn("#jobState = :fenceComplete",
+                      self.ddb.update_item.call_args.kwargs["ConditionExpression"])
+        self.states.start_execution.assert_not_called()
+
     def test_proven_poll_redrive_reserved_once_with_stable_token(self):
         self.assertEqual(self.run_recovery(), "RECOVERY_REDRIVE_STARTED")
         self.ddb.update_item.assert_called_once()
