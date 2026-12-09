@@ -1,107 +1,107 @@
-# Resilience, retries and recovery
+# Resilience and recovery
 
-Main source baseline: dde4c6e, 4 December 2026. Single authoritative guide for reliability, failure handling, timeouts, monitoring and open resilience work. Source configuration, offline CI, verified deployment and live fault-injection evidence are distinct. Not payment-ready.
+The AFL Video Platform is designed to recover from interruptions without starting the customer's entire video again. Generating a video involves several independent systems: the browser, AWS orchestration, Google AI services and media storage. Any one of these can fail or become temporarily unavailable. Our approach is to preserve completed work, retry only operations that are safe to repeat, and stop rather than risk duplicate paid generation when the outcome is uncertain.
 
-**Image placeholder — recovery-decisions.png:** generation stages, safe retries, watchdog, terminal failures and operator review.
+This guide explains the resilience measures in the current main implementation (commit `dde4c6e`, reviewed 9 December 2026). It describes source behaviour and previously verified releases, not a new live AWS audit.
 
-## 1. Resilience design
+## 1. Resilience is built into the processing architecture
 
-Durable DynamoDB checkpoints, exact execution ownership, named Step Functions executions and verified S3 scene outputs protect against duplicate work and preserve completed results. Backend events advance the workflow after image generation starts. Never repeat an ambiguous paid provider POST. Continue the existing operation where safe, rather than regenerate successful scenes.
+AWS Step Functions coordinates the work. DynamoDB records the progress of the job and each individual scene, while private S3 stores the generated images, clips and final video. These durable checkpoints mean that progress does not exist only in a Lambda invocation or in the browser.
 
-## 2. Retry and timeout policy
+The three reference images are generated independently. Once all three are ready, the video scenes are generated sequentially. Each successful video is saved before the next one is admitted. Finally, FFmpeg combines the three clips into a single MP4.
 
-| Operation | Limit / behaviour |
+EventBridge notifies the API when the image or video workflow completes. The API independently checks the expected execution, stored job state and relevant media checkpoints before advancing. For video handoffs it verifies the expected S3 object. The browser displays progress through status requests rather than driving the video sequence. Closing the browser after the image workflow has started therefore does not normally interrupt generation.
+
+**Image placeholder — resilience-overview.png:** Show the image, sequential video and assembly workflows, with DynamoDB checkpoints and S3 outputs beneath them, EventBridge handoffs between stages, and the watchdog observing the entire process. Show the distinction between safe recovery and manual review.
+
+## 2. Preventing duplicate work
+
+A repeated browser request, duplicate event or Lambda retry must not automatically create another paid generation. Job creation uses an idempotency key and validates the original request. Step Functions executions have predictable names based on the job and, where relevant, the scene and authorised attempt.
+
+Before a video scene starts, the API conditionally reserves the attempt in DynamoDB. The worker checks that it owns that reservation and records its own processing checkpoint. Conditional writes prevent competing invocations from independently claiming the same attempt. Subsequent events are checked against the current owner, so a late event from an earlier attempt cannot simply advance the job.
+
+These measures protect individual attempts and normal handoffs. A stronger atomic check against concurrent terminal job changes is still pending separately; the system must not be described as having eliminated every possible race.
+
+## 3. Recovering reference-image generation
+
+Reference images use a synchronous Google Vertex AI request. The image worker stores the result of each successful scene, so the system can distinguish a completed scene from one that failed.
+
+A provider rate limit is treated differently from a lost response. An explicit HTTP 429 means the request was rejected and can be retried within the configured limit. The worker records the retry state and delay; Step Functions waits before invoking the worker again. The retry delay uses the provider's Retry-After value or bounded backoff with jitter. There are at most eight submissions per scene within a ten-minute retry window, subject to the surrounding execution limits.
+
+Other responses, including ambiguous connection failures and timeouts, do not authorise automatic resubmission. The failed scene is recorded rather than repeatedly sending a potentially accepted image request. If not all three images complete, the job cannot automatically proceed to video generation. Existing successful image outputs are preserved.
+
+## 4. Recovering video generation without paying twice
+
+Video generation is asynchronous. Google accepts the original request and returns an interaction ID, which allows AWS to check the progress of that same operation.
+
+The difficult failure is a lost response during submission: Google may have accepted the paid request even though AWS has not received its ID. To handle this safely, the worker writes a `SUBMISSION_UNKNOWN` checkpoint before sending the POST. Once an interaction ID is received, it is stored in DynamoDB and the scene moves to `PROCESSING`.
+
+If saving the accepted interaction fails transiently, the worker checks the stored state and can retry the owned database checkpoint once. If the same interaction was already recorded, it recognises that success. It does not send a second Google generation request.
+
+While the interaction is processing, Step Functions checks it approximately every 20 seconds, excluding request and scheduling time. A failed polling task can retry up to three times with increasing delays of 10, 20 and 40 seconds. This is safe because polling reads an existing operation rather than starting another one.
+
+If the AWS workflow itself fails during polling, the watchdog can ask the API to recover the original execution. The API verifies that the stored interaction belongs to the current attempt, that the original execution is eligible for native Step Functions redrive, that at least six minutes have elapsed since it stopped, and that the execution definition and history prove the Submit task finished and PollVideo failed. A conditional reservation allows only one recovery redrive. The workflow resumes polling rather than submitting a new video.
+
+If there is no reliable interaction ID, or the original execution cannot be proven safe to resume, the operation is left for review. Uncertainty is not treated as proof of rejection or permission to retry.
+
+A new paid attempt is a separate decision. It requires explicit confirmation and an eligible confirmed provider failure, an appropriately completed previous workflow, unchanged source image, no assembly and remaining attempts. The limit is ten authorised attempts per scene, including the original. Successfully generated earlier clips are preserved. Content-policy refusal and exhausted eligible attempts terminate the job instead of continuing to later scenes.
+
+## 5. Recovering final video assembly
+
+Once all three video clips are available, the API verifies the inputs and reserves a named assembly execution. FFmpeg downloads the clips, processes them and writes the final video to private S3.
+
+A confirmed first assembly failure is recoverable without calling Google again. Step Functions waits 15 seconds and invokes FFmpeg one more time, using the existing clips. The worker permits that retry only from the appropriate persisted failed state. During this recovery the customer job is not considered definitively failed.
+
+If the second confirmed attempt fails and the named assembly execution is also FAILED, the API reports a terminal stitching failure. If assembly is interrupted and its outcome cannot be established, it is marked for review instead of blindly starting another assembly.
+
+A completed assembly checkpoint allows the API to provide a signed playback or download URL. An expired URL can be renewed without regeneration. A missing final object is a different problem; independent final-object verification on the delivery path remains outstanding.
+
+## 6. Detecting stalled jobs and missed events
+
+Event-driven orchestration is efficient, but an event may arrive late, be duplicated or never successfully advance the application. EventBridge retries delivery of image and video completion events up to 24 times within a one-hour maximum event age; the watchdog startup rule allows up to 12 retries within the same age limit. Lambda's asynchronous execution queue is a separate retry boundary. A Lambda that executes successfully but reports an application-level review outcome does not necessarily cause EventBridge to retry.
+
+The application therefore has an independent per-job watchdog. It is started from the image workflow's RUNNING event for eligible jobs and uses its own Step Functions execution. Every minute it checks whether the expected stage is progressing, whether a named execution exists and whether durable records indicate that a handoff was missed. It can replay an eligible completion handoff after verifying the existing execution and stored results. It also investigates stale video submissions and can request the tightly guarded poll recovery described above.
+
+The watchdog does not simply restart everything after a timeout. It respects current ownership, checks whether work is still running and allows a two-minute settlement period for relevant stale or recently completed records. When evidence is insufficient, it records a recovery issue instead of creating new paid work.
+
+A separate five-minute image reconciliation schedule provides bounded fallback coverage for missed watchdog starts and stalled image jobs. The stale-image threshold is 45 minutes; the scan is limited and does not guarantee that every job will be discovered immediately. The per-job watchdog itself is bounded to two hours, avoiding indefinite monitoring.
+
+The current EventBridge rules do not have target dead-letter queues. Durable recovery issues are recorded on the existing job in DynamoDB, deduplicated by reason. Dedicated operator alerting, per-incident resolution tracking and comprehensive monitoring coverage are not yet implemented.
+
+## 7. Timeouts and retry limits
+
+Timeouts prevent an individual operation from running indefinitely. Retry limits prevent repeated failures from generating uncontrolled costs. The key configured values are:
+
+| Processing boundary | Configured limit |
 |---|---|
-| API Lambda | 15s |
-| Image workflow | 1800s, three parallel scene branches |
-| Image worker | 600s; explicit HTTP 429 rejection only, up to eight total submissions within a 600s retry window |
-| Video workflow | 3600s per scene; worker 300s |
-| Google video POST | One per approved attempt; no blind retry |
-| PollVideo | 20s normal wait; up to three task retries after failure with 10/20/40s backoff |
-| Manual video retry | Explicit confirmation, eligible provider failure, original workflow safely completed, unchanged source, maximum ten attempts |
-| FFmpeg | Worker 600s; one confirmed-failure retry after **15s**, via WaitBeforeConfirmedRetry |
-| Watchdog | 7200s per-job workflow, 60s loop; separate five-minute image reconciliation |
+| API Lambda | 15 seconds |
+| Image Lambda / image Step Functions | 10 minutes / 30 minutes |
+| Google image request | 240-second socket timeout; explicit 429 only, eight total submissions within a 10-minute retry window |
+| Google video Lambda / scene Step Functions | 5 minutes / 60 minutes per scene |
+| Google video HTTP request | 150-second socket timeout |
+| Video submission | One POST per authorised attempt; no automatic ambiguous POST retry |
+| Video polling | 20-second wait; up to three task retries at 10, 20 and 40 seconds |
+| Confirmed video failure | Explicit manual retry; ten total authorised attempts per scene |
+| FFmpeg Lambda | 10 minutes; one confirmed-failure retry after 15 seconds |
+| Watchdog | 60-second check interval; 2-hour workflow limit |
+| Image reconciliation | Every 5 minutes; 45-minute stale-image threshold |
 
-**No fixed scheduling waits** between successfully completed video scenes. Event delivery and workflow startup still take time.
+There are no fixed scheduling waits between completed video scenes: normal progression begins as soon as the backend has verified the preceding result. These are component-level settings, not a promise that a customer job completes within a particular time. Native redrive can also extend the execution's effective lifetime. A strict 15-minute end-to-end deadline is a planned improvement, not an implemented guarantee.
 
-Configured limits are not an end-to-end SLA. The proposed strict 15-minute job deadline is not implemented.
+## 8. When automatic recovery is not appropriate
 
-## 3. Safe recovery and cost protection
+The system deliberately distinguishes an ordinary retryable failure, an uncertain outcome and a definitive terminal failure. An unknown paid submission requires investigation. A known Google operation should be recovered through the existing interaction when the guard conditions permit it. Confirmed provider failures may allow a separately authorised attempt. Content blocking or exhausted retries must not lead to further paid scene generation.
 
-Before a paid video POST the worker records SUBMISSION_UNKNOWN. After acceptance, it stores the original interaction ID. A transient checkpoint failure permits one bounded retry of the DynamoDB write, not the POST. Missing ID or unknown acceptance requires review.
+For operational diagnosis, use four independent sources of evidence: the DynamoDB job and attempt records, the named Step Functions execution and task history, the expected private S3 object, and the original Google interaction ID where available. A reservation alone does not prove that execution started; a missing interaction ID does not prove that Google rejected the request; and a signed URL alone does not prove that a media object exists.
 
-For a known PROCESSING interaction, the watchdog can request one native redrive of an eligible FAILED/REDRIVABLE original execution after a 360-second settlement window. The API checks exact ownership, approved historical workflow definition, complete history proving Submit exited and PollVideo failed, and atomically reserves the recovery. It does not restart Submit. Other stopped/ambiguous cases remain under review.
+## 9. Validation and remaining limitations
 
-A first confirmed FFmpeg failure is not terminal while the named workflow can still retry. A timed-out or ambiguous stitch is not automatically replayed. See [statuses](JOB_STATUSES.md).
+Existing offline regression tests cover duplicate admission, retry eligibility, lost acceptance checkpoints, polling redrive guards, missed handoffs, assembly retry and frontend progress. Guarded releases have verified the deployed components for checkpoint recovery, durable review recording, watchdog fallback and poll-only redrive. Offline tests and deployment hash verification are not the same as testing all failure scenarios against live AWS and Google.
 
-Confirmed content blocking or exhausted eligible video attempts ends the job. Ordinary provider failure may permit explicitly confirmed retry. RA-04 terminal admission fencing remains separate pending work at this baseline.
+The main remaining limitations are atomic terminal-state fencing across new paid admissions, complete watchdog coverage and rearming, verification of final media delivery, operational alerting and live failure testing. Customer entitlement, payment/refund controls and the planned 24-hour retention policy are also not complete. The current system should not be described as payment-ready.
 
-## 4. Event delivery, watchdog and monitoring
+Historical implementation history, individual resilience findings, release logs and acceptance criteria are preserved separately in the [historical resilience tracker](archive/RESILIENCY_ROADMAP.md). The pending terminal-state work is tracked in [PR 116](https://github.com/rorygleeson/afl-video-platform/pull/116). These records support engineering maintenance without interrupting the explanation of the current design.
 
-Image and video completion rules have a 3600-second event age and up to 24 retries; watchdog event rule has up to 12 retries. There is no EventBridge target dead-letter queue in these reviewed rules. Lambda's own asynchronous queue is a separate delivery layer. A successful function execution returning NEXT_SCENE_HANDOFF_NEEDS_REVIEW or ASSEMBLY_HANDOFF_NEEDS_REVIEW is not a transport failure and need not trigger delivery retry.
+For related technical information see [architecture](ARCHITECTURE.md), [job lifecycle](JOB_STATUSES.md), [operations](OPERATIONS.md) and [CI/CD](CI_CD.md).
 
-The per-job watchdog checks every 60 seconds within a 7200-second lifetime. It replays eligible completion handoffs and records stale/foreign/unknown attempts for review. The five-minute image reconciler is separate and bounded; monitoring coverage is not exhaustive. Known accepted Google interactions can be recovered by one tightly guarded native poll-only redrive, never by a new POST. See the incident triage section below.
-
-The watchdog records deduplicated recovery issues on the job. Alert delivery, incident closure, manual retry rearm and exhaustive scan coverage remain outstanding.
-
-## 5. Incident triage
-
-Read-only diagnosis first. This guide does not authorise paid generation, destructive operations or deployment.
-
-### Inspect four independent sources
-
-DynamoDB job/attempt checkpoints; named Step Functions execution and history; expected private S3 media object; saved Google interaction ID and provider status. A reservation does not prove execution started; a signed URL does not prove object existence; absence of an interaction ID does not prove nonacceptance.
-
-| Symptom | Safe response |
-|---|---|
-| Image HTTP 429 | Allow bounded existing retry; do not start another job |
-| Image POST timeout or uncertain failure | Review existing evidence, no blind reissue |
-| Reserved scene with missing execution | Reconcile exact named owner; do not create a different attempt |
-| SUBMISSION_UNKNOWN | Preserve reservation, review acceptance; no new POST |
-| PROCESSING, known ID, failed poll | Let existing guarded watchdog/API redrive path assess eligibility; no new POST |
-| Confirmed provider failure | Explicit manual retry only if API permits it |
-| CONTENT_BLOCKED or exhausted attempts | Terminal, do not continue paid generation |
-| First confirmed FFmpeg failure | Allow existing one retry; do not regenerate clips |
-| Expired URL or missing final MP4 | Renew signed URL and separately inspect S3; avoid regeneration |
-
-## 6. Active resilience roadmap and deployment evidence
-
-| Order | Audit ID | Scope | Current status / remaining work |
-| --- | --- | --- | --- |
-| 1 | RA-03 | Provider submission uncertainty | First-attempt idempotency deployed 26 Nov; RA-03.1 checkpoint recovery deployed 4 Dec; RA-03.2a deployed and verified 4 Dec; RA-03.2b poll-only native redrive deployed and verified 4 Dec; live recovery proof pending. Existing lost-response and crash regression tests must be preserved. Active: recover known interaction IDs without another POST; persist unresolved acceptance for review; assess image submission uncertainty; offline failure tests. |
-| 2 | RA-04 | Terminal-state race protection | Outstanding: conditional paid admission/claim/submit fencing and stale event/manual retry tests. |
-| 3 | RA-02 | Watchdog coverage | Missed-start fallback deployed; outstanding: monitoring deadline, manual retry rearm, scan coverage, stranded reservation and lost-event recovery. |
-| 4 | RA-11 | Durable operational review and alerts | Initial durable recovery recording AWS deployed and verified 4 Dec; alerting, incident lifecycle and live fault tests outstanding. |
-| 5 | RA-08 | Verified final media delivery | Outstanding: verify final MP4 and distinguish missing object from expired URL; no unnecessary regeneration. |
-| 6 | RA-01 | FFmpeg recovery | Implemented, offline tested and deployed; testing-only: live first-failure/retry success and exhaustion acceptance tests remain open. |
-| 7 | RA-06 | Media cleanup and retention | PARKED — outstanding; address retention/privacy before public launch. |
-| 8 | RA-07 | Reference-image concurrency | PARKED — outstanding late-response/recovery race tests. |
-| 9 | RA-09 | Customer recovery messaging | PARKED — outstanding UX and device verification. |
-| 10 | RA-12 | Interrupted initial job start | PARKED — outstanding backend recovery before initial generate call. |
-| 11 | RA-05 | Customer entitlement and Stripe | PARKED — outstanding; no Stripe implementation authorised. |
-| 12 | RA-10 | Execution context configuration | CLOSED: historical JSONPath mismatch corrected and resource verified 26 Nov; behavioural failure tests remain under RA-03/04. |
-
-RA-04 implementation is in separate [PR 116](https://github.com/rorygleeson/afl-video-platform/pull/116); it is not included in this main source baseline and deployment has not been verified.
-
-### Verified releases
-
-| Change | Evidence |
-|---|---|
-| RA-01 FFmpeg recovery | [Release 43835732389](https://github.com/rorygleeson/afl-video-platform/actions/runs/43835732389) |
-| RA-02 missed-start fallback | [Release 44022615608](https://github.com/rorygleeson/afl-video-platform/actions/runs/44022615608) |
-| First-attempt idempotency | [Release 45724387945](https://github.com/rorygleeson/afl-video-platform/actions/runs/45724387945) |
-| RA-03.1 accepted interaction checkpoint | [Release 47248644782](https://github.com/rorygleeson/afl-video-platform/actions/runs/47248644782) |
-| RA-03.2a / RA-11 durable review | [Release 47261459248](https://github.com/rorygleeson/afl-video-platform/actions/runs/47261459248) |
-| RA-03.2b native poll redrive | [Release 47272032737](https://github.com/rorygleeson/afl-video-platform/actions/runs/47272032737) |
-
-Offline and guarded deployment verification do not establish live failure recovery. No paid fault-injection tests are authorised by this document.
-
-## 7. Next priorities
-
-Finish RA-04 separately; address verified media delivery (RA-08), essential watchdog coverage and operational alerts. Preserve the no-blind-paid-POST rule. Intended 24-hour retention is not implemented; see [operations](OPERATIONS.md). Parked work must still be assessed before public launch.
-
-## Sources and historical evidence
-
-[API](../src/api/handler.py), [image adapter](../src/image_worker/google_direct.py), [video worker](../src/google_video_worker/handler.py), [assembly worker](../src/assembly_worker/handler.py), [watchdog](../src/handoff_watchdog/handler.py), [AWS templates](../infrastructure/app), [CI/CD](CI_CD.md), [job states](JOB_STATUSES.md).
-
-Original detailed evidence: [historical roadmap](archive/RESILIENCY_ROADMAP.md), [retry audit](archive/RETRIES_AND_TIMEOUTS.md), [incident runbook](archive/FAILURE_RECOVERY_RUNBOOK.md), [ranked audit](archive/RESILIENCE_AUDIT_2026-11-16.md).
+Source references: [API](../src/api/handler.py), [image adapter](../src/image_worker/google_direct.py), [image worker](../src/image_worker/handler.py), [video worker](../src/google_video_worker/handler.py), [assembly worker](../src/assembly_worker/handler.py), [watchdog](../src/handoff_watchdog/handler.py), [workflow templates](../infrastructure/app).
