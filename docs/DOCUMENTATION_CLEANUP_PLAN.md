@@ -20,7 +20,7 @@ The [documentation index](README.md) links the current architecture, infrastruct
 | Root README customer journey | [customer-journey.svg](customer-journey.svg) |
 | Architecture and event-driven processing | Existing [event-driven-handoffs.svg](event-driven-handoffs.svg) |
 | CI/CD | [ci-cd-pipeline.svg](ci-cd-pipeline.svg) |
-| Resilience design | [resilience-overview.svg](resilience-overview.svg) |
+| Resilience design | [architecture-high-level-overview.svg](architecture-high-level-overview.svg) |
 | Retry decisions | [recovery-decisions.svg](recovery-decisions.svg) |
 | Watchdog recovery | [watchdog-recovery.svg](watchdog-recovery.svg) |
 

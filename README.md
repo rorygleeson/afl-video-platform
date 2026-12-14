@@ -23,11 +23,11 @@ A mobile-friendly web app that puts you into personalised football scenes. Choos
 
 ![AFL Video Platform high-level architecture showing AWS serverless services, orchestration, storage and Google AI integrations](docs/architecture-high-level-overview.svg)
 
-**Source-defined logical architecture; see the [event-driven architecture](docs/EVENT_DRIVEN_ARCHITECTURE.md) for exact event routes and the [resilience guide](docs/RESILIENCE.md) for recovery.*nt-driven architecture](docs/EVENT_DRIVEN_ARCHITECTURE.md) documents the exact handoffs and recovery boundaries; the illustration is not a live resource inventory.*
+*Source-defined logical architecture. See the [event-driven architecture](docs/EVENT_DRIVEN_ARCHITECTURE.md) for exact event routes and the [resilience guide](docs/RESILIENCE.md) for recovery.*
 
 The platform runs on **AWS** and integrates with **Google Cloud** for AI video generation. **Amazon CloudFront and S3** host the web app and store images and videos; **API Gateway and Lambda** provide the backend; **AWS Step Functions** coordinates processing; and **DynamoDB** tracks each job. The current reference-image worker uses a **direct Google Vertex image-generation adapter**, while **Google Vertex AI's Interactions API** uses **Gemini Omni 1.2 Flash** to generate the football video scenes. Historical Replicate integration notes remain in dated development documents. **Google Cloud Workload Identity Federation** enables the AWS video worker to authenticate securely to Google Cloud.
 
-[**Architecture overview**](docs/ARCHITECTURE.md) · [**Detailed service diagram**](docs/architecture-high-level-overview.svg)
+[**Architecture overview**](docs/ARCHITECTURE.md) · [**EventBridge routing**](docs/event-driven-handoffs.svg)
 
 ## Technical documentation
 

@@ -8,7 +8,7 @@ We develop on feature branches, validate pull requests, merge reviewed changes t
 
 ![Controlled CI/CD release workflow](ci-cd-pipeline.svg)
 
-The approach protects a working application against accidental resource replacement, unreviewed changes and unnecessary Google generation costs. Legacy deployment workflow files still exist; their presence is not permission to use them. The repository has separate scenario asset publication, audits and controlled rollback workflows.
+The approach is intended to protect a working application against accidental resource replacement, unreviewed changes and unnecessary Google generation costs. The 14 December static audit found 47 workflow files, including historical one-off deployment paths; consolidation is incomplete. Their presence is not permission to use them. The unified path does not yet replace every historical release capability. The repository has separate scenario asset publication, audits and controlled rollback workflows.
 
 ## Continuous integration
 

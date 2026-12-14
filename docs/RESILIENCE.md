@@ -12,7 +12,7 @@ The three reference images are generated independently. Once all three are ready
 
 EventBridge notifies the API when the image or video workflow completes. The API independently checks the expected execution, stored job state and relevant media checkpoints before advancing. For video handoffs it verifies the expected S3 object. The browser displays progress through status requests rather than driving the video sequence. Closing the browser after the image workflow has started therefore does not normally interrupt generation.
 
-![Resilience architecture showing the processing stages, durable state and bounded monitoring](resilience-overview.svg)
+![Runtime architecture showing the processing stages and durable state](architecture-high-level-overview.svg)
 
 ## 2. Preventing duplicate work
 
