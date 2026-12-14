@@ -6,7 +6,7 @@ Reviewed 4 December 2026 against the main-branch workflow and test definitions. 
 
 We develop on feature branches, validate pull requests, merge reviewed changes to main and release only the intended components. The [unified release workflow](../.github/workflows/release.yml) is the preferred application release entry point. A merge is not evidence that AWS has been updated.
 
-**Image placeholder — ci-cd-pipeline.png:** feature branch → PR validation → main → explicit scoped release → preview → controlled deployment → live verification.
+![Controlled CI/CD release workflow](ci-cd-pipeline.svg)
 
 The approach protects a working application against accidental resource replacement, unreviewed changes and unnecessary Google generation costs. Legacy deployment workflow files still exist; their presence is not permission to use them. The repository has separate scenario asset publication, audits and controlled rollback workflows.
 
@@ -66,4 +66,4 @@ The unified workflow prepares rollback evidence and checks rollback readiness fo
 
 The latest completed recovery release at the review baseline was [run 47272032737](https://github.com/rorygleeson/afl-video-platform/actions/runs/47272032737), following [preview 47271813012](https://github.com/rorygleeson/afl-video-platform/actions/runs/47271813012). It verified the scoped deployment of API and watchdog code for native poll redrive. Offline CI and resource verification are not live fault-injection proof. RA-04 is separate pending work, not a deployed capability in this baseline.
 
-See the [resilience roadmap](RESILIENCE.md) for open engineering work and the [documentation index](README.md) for other current contracts.
+See the [resilience guide](RESILIENCE.md) for open engineering work and the [documentation index](README.md) for other current contracts.

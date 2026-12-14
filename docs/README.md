@@ -12,13 +12,13 @@ Current main source baseline: 4 December 2026. Start here. Each guide has a sing
 | [HTTP API](API_ENDPOINTS.md) | 20 routes and integration rules |
 | [OpenAPI](openapi.json) | Machine-readable specification |
 | [Job lifecycle](JOB_STATUSES.md) | Progress and terminal states |
-| [Resilience](RESILIENCE.md) | Retries, timeouts, cost protection, watchdog, recovery, incident triage and roadmap |
+| [Resilience](RESILIENCE.md) | Retries, timeouts, cost protection, watchdog, recovery, incident triage and limitations |
 | [Operations](OPERATIONS.md) | Media retention and safe cleanup |
 | [AI configuration](AI_CONFIGURATION.md) | Models, templates and scenario assets |
 
-## Existing diagrams
+## Architecture and operating diagrams
 
-[architecture-high-level.svg](architecture-high-level.svg), [event-driven-handoffs.svg](event-driven-handoffs.svg), [generation-and-retries.svg](generation-and-retries.svg). Image replacement is deferred; see the [cleanup plan](DOCUMENTATION_CLEANUP_PLAN.md).
+[architecture-high-level.svg](architecture-high-level.svg), [event-driven-handoffs.svg](event-driven-handoffs.svg), [generation-and-retries.svg](generation-and-retries.svg). New explanatory diagrams: [customer journey](customer-journey.svg), [controlled CI/CD](ci-cd-pipeline.svg), [resilience architecture](resilience-overview.svg), [retry decisions](recovery-decisions.svg), [watchdog recovery](watchdog-recovery.svg). Existing AWS diagrams are retained.
 
 ## Historical archive
 

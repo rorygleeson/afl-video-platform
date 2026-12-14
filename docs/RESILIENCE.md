@@ -12,7 +12,7 @@ The three reference images are generated independently. Once all three are ready
 
 EventBridge notifies the API when the image or video workflow completes. The API independently checks the expected execution, stored job state and relevant media checkpoints before advancing. For video handoffs it verifies the expected S3 object. The browser displays progress through status requests rather than driving the video sequence. Closing the browser after the image workflow has started therefore does not normally interrupt generation.
 
-**Image placeholder — resilience-overview.png:** Show the image, sequential video and assembly workflows, with DynamoDB checkpoints and S3 outputs beneath them, EventBridge handoffs between stages, and the watchdog observing the entire process. Show the distinction between safe recovery and manual review.
+![Resilience architecture showing the processing stages, durable state and bounded monitoring](resilience-overview.svg)
 
 ## 2. Preventing duplicate work
 
@@ -31,6 +31,8 @@ A provider rate limit is treated differently from a lost response. An explicit H
 Other responses, including ambiguous connection failures and timeouts, do not authorise automatic resubmission. The failed scene is recorded rather than repeatedly sending a potentially accepted image request. If not all three images complete, the job cannot automatically proceed to video generation. Existing successful image outputs are preserved.
 
 ## 4. Recovering video generation without paying twice
+
+![Retry and recovery decisions for explicit rejection, known interaction, uncertain acceptance and confirmed failure](recovery-decisions.svg)
 
 Video generation is asynchronous. Google accepts the original request and returns an interaction ID, which allows AWS to check the progress of that same operation.
 
@@ -57,6 +59,8 @@ If the second confirmed attempt fails and the named assembly execution is also F
 A completed assembly checkpoint allows the API to provide a signed playback or download URL. An expired URL can be renewed without regeneration. A missing final object is a different problem; independent final-object verification on the delivery path remains outstanding.
 
 ## 6. Detecting stalled jobs and missed events
+
+![Watchdog recovery flow with bounded monitoring and safe recovery choices](watchdog-recovery.svg)
 
 Event-driven orchestration is efficient, but an event may arrive late, be duplicated or never successfully advance the application. EventBridge retries delivery of image and video completion events up to 24 times within a one-hour maximum event age; the watchdog startup rule allows up to 12 retries within the same age limit. Lambda's asynchronous execution queue is a separate retry boundary. A Lambda that executes successfully but reports an application-level review outcome does not necessarily cause EventBridge to retry.
 
@@ -100,7 +104,7 @@ Existing offline regression tests cover duplicate admission, retry eligibility, 
 
 The main remaining limitations are atomic terminal-state fencing across new paid admissions, complete watchdog coverage and rearming, verification of final media delivery, operational alerting and live failure testing. Customer entitlement, payment/refund controls and the planned 24-hour retention policy are also not complete. The current system should not be described as payment-ready.
 
-Historical implementation history, individual resilience findings, release logs and acceptance criteria are preserved separately in the [historical resilience tracker](archive/RESILIENCY_ROADMAP.md). The pending terminal-state work is tracked in [PR 116](https://github.com/rorygleeson/afl-video-platform/pull/116). These records support engineering maintenance without interrupting the explanation of the current design.
+Historical implementation records, individual resilience findings, release logs and acceptance criteria are preserved separately in the [historical resilience tracker](archive/RESILIENCY_ROADMAP.md). The pending terminal-state work is tracked in [PR 116](https://github.com/rorygleeson/afl-video-platform/pull/116). These records support engineering maintenance without interrupting the explanation of the current design.
 
 For related technical information see [architecture](ARCHITECTURE.md), [job lifecycle](JOB_STATUSES.md), [operations](OPERATIONS.md) and [CI/CD](CI_CD.md).
 

@@ -12,7 +12,7 @@ A mobile-friendly web app that puts you into personalised football scenes. Choos
 
 ## How it works
 
-**Image placeholder — customer-journey.png:** high-level journey from selfie to final MP4.
+![Four steps from selfie to final video](docs/customer-journey.svg)
 
 1. **Choose your team and upload a selfie.** Enter your first and last name.
 2. **Create reference images.** AI places you into three football moments, wearing your team's colours.
@@ -27,8 +27,6 @@ A mobile-friendly web app that puts you into personalised football scenes. Choos
 
 ## Architecture
 
-**Image placeholder — system-overview.png:** high-level AWS and Google architecture (review existing images before replacing).
-
 ![AFL Video Platform high-level architecture showing AWS serverless services, orchestration, storage and Google AI integrations](docs/architecture-high-level-overview.svg)
 
 The platform runs on **AWS** and integrates with **Google Cloud** for AI video generation. **Amazon CloudFront and S3** host the web app and store images and videos; **API Gateway and Lambda** provide the backend; **AWS Step Functions** coordinates processing; and **DynamoDB** tracks each job. The current reference-image worker uses a **direct Google Vertex image-generation adapter**, while **Google Vertex AI's Interactions API** uses **Gemini Omni 1.2 Flash** to generate the football video scenes. Historical Replicate integration notes remain in dated development documents. **Google Cloud Workload Identity Federation** enables the AWS video worker to authenticate securely to Google Cloud.
@@ -42,7 +40,7 @@ Start at the [documentation index](docs/README.md).
 - [Architecture](docs/ARCHITECTURE.md)
 - [CI/CD and deployment](docs/CI_CD.md)
 - [API and OpenAPI](docs/API_ENDPOINTS.md)
-- [Resilience: retries, recovery and roadmap](docs/RESILIENCE.md)
+- [Resilience and recovery](docs/RESILIENCE.md)
 - [Operations and retention](docs/OPERATIONS.md)
 
 **Operational limitation:** Developer/testing mode. Customer entitlement, Stripe/refunds and complete live fault-injection coverage are not implemented.

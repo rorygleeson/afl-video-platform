@@ -6,7 +6,7 @@ Reviewed 4 December 2026 against main source: API and worker handlers and AWS wo
 
 The application turns a customer selfie into three personalised AFL reference images, three animated video clips and a final stitched MP4. AWS hosts the application and orchestration; Google Cloud provides image and video generation.
 
-**Image placeholder — event-driven-processing.png:** browser, API Gateway, Lambda, Step Functions, EventBridge, DynamoDB, S3 and Google AI processing boundaries.
+![Event-driven processing and AWS handoffs](event-driven-handoffs.svg)
 
 Existing references: [architecture-high-level.svg](architecture-high-level.svg), [generation-and-retries.svg](generation-and-retries.svg).
 

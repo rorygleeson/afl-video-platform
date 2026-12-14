@@ -2,7 +2,7 @@
 
 Source baseline: main dde4c6e, 4 December 2026. See [architecture](ARCHITECTURE.md).
 
-**Image placeholder — event-driven-processing.png:** event sources, checkpoint ownership and watchdog recovery.
+![Event-driven processing and AWS handoffs](event-driven-handoffs.svg)
 
 Existing diagrams: [architecture-high-level.svg](architecture-high-level.svg), [event-driven-handoffs.svg](event-driven-handoffs.svg), [generation-and-retries.svg](generation-and-retries.svg).
 
