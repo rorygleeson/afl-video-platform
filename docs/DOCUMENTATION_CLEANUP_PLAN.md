@@ -1,46 +1,31 @@
-# Documentation consolidation plan
+# Documentation consolidation record
 
-Started 4 December 2026. Documentation only. Source baseline: main commit dde4c6e767b5f2e9dcc39661557ddefef91a249d. Re-read latest main before each document and final merge. PR #116 is separate pending application work; do not describe it as deployed.
+Started 4 December 2026. Final image and link review 14 December 2026. Main source baseline: `dde4c6e767b5f2e9dcc39661557ddefef91a249d`.
 
-## Rules
+## Scope and rules
 
-- Latest implementation, workflows, tests and infrastructure definitions are authoritative; distinguish source, CI, deployed and live behaviour.
-- Mid-level explanations: what, why, how, safeguards, outstanding limitations. No large code dumps.
-- One authoritative document per subject. Preserve historical evidence; archive old content and retain short compatibility redirects wherever existing documentation tests require filenames or markers.
-- Only Markdown documentation changes in the text pass. No code, tests, workflows, scripts, infrastructure, prompts, assets or AWS deployments. No Mermaid.
-- Add visible image placeholders with proposed filenames; create/embed images only after the text is aligned. Retain existing valid image links until final image pass.
+The implementation, workflow definitions and existing tests are authoritative. Current guides explain what the system does, why, how, safeguards and remaining limitations. Historical decisions and release evidence remain accessible in the archive. Compatibility filenames and contract markers are preserved. Source verification, CI verification, deployment verification and live fault testing are distinct evidence levels.
 
-## Work tracker
+This change is documentation only: Markdown and documentation SVG diagrams. No application, infrastructure, workflow, test, prompt or scenario asset changes; no AWS deployment. PR #116 remains separate application work.
 
-| Order | Document / subject | Status |
-|---|---|---|
-| 1 | README.md (docs index) | Text drafted; validation pending |
-| 2 | CI_CD.md (canonical deployment guide; historical DEPLOYMENT.md retained for existing tests) | Text drafted; validation pending |
-| 3 | ARCHITECTURE.md and EVENT_DRIVEN_ARCHITECTURE.md | Text drafted; validation pending |
-| 4 | INFRASTRUCTURE.md | Text drafted; validation pending |
-| 5 | Security and GOOGLE_WIF.md | Text drafted; validation pending |
-| 6 | API_ENDPOINTS.md and OpenAPI alignment review (no spec changes without separate scope) | Text drafted; validation pending |
-| 7 | JOB_STATUSES.md | Text drafted; validation pending |
-| 8 | RETRIES_AND_TIMEOUTS.md and RESILIENCY_ROADMAP.md | Text drafted; validation pending |
-| 9 | FAILURE_RECOVERY_RUNBOOK.md and RESOURCE_CLEANUP.md | Text drafted; validation pending |
-| 10 | VIDEO_PROMPTS.md and provider configuration | Text drafted; validation pending |
-| 11 | Root README.md | Text drafted; validation pending |
-| 12 | Archive, cross-document review, link/CI validation, image pass | Text drafted; validation pending |
+## Consolidation completed on the documentation branch
 
-## Planned images (deferred)
+The [documentation index](README.md) links the current architecture, infrastructure, security, API, lifecycle, resilience, operations, AI configuration and deployment guides. Resilience, retry, timeout and recovery information is consolidated in [RESILIENCE.md](RESILIENCE.md); the historical roadmap and runbook are retained in the [archive](archive/README.md). Existing OpenAPI JSON remains unchanged.
 
-| Placement | Suggested filename | Content |
-|---|---|---|
-| Root README | system-overview.png | High-level AWS / Google architecture |
-| Root README | customer-journey.png | Selfie to final MP4 |
-| Architecture | event-driven-processing.png | Parallel images, sequential videos, event handoffs, assembly |
-| CI/CD | ci-cd-pipeline.png | PR tests, scoped release, preview, deploy, verification |
-| Resilience | recovery-decisions.png | Retry versus reconcile, watchdog, terminal states |
+## Diagram pass
 
-Reuse existing accurate diagrams; these are proposed slots, not a requirement for five new files. Check current content and readability before replacement.
+| Placement | Embedded source |
+|---|---|
+| Root README architecture | Existing AWS architecture PNG and high-level SVG |
+| Root README customer journey | [customer-journey.svg](customer-journey.svg) |
+| Architecture and event-driven processing | Existing [event-driven-handoffs.svg](event-driven-handoffs.svg) |
+| CI/CD | [ci-cd-pipeline.svg](ci-cd-pipeline.svg) |
+| Resilience design | [resilience-overview.svg](resilience-overview.svg) |
+| Retry decisions | [recovery-decisions.svg](recovery-decisions.svg) |
+| Watchdog recovery | [watchdog-recovery.svg](watchdog-recovery.svg) |
+
+New diagrams are source-controlled SVGs with labelled service and process blocks, not official AWS icon artwork. Existing artwork remains intact.
 
 ## Acceptance
 
-All changed paths are Markdown; existing documentation tests pass unmodified; relative links resolve; historical evidence remains accessible; active docs agree on current behaviour and evidence level. No deployment requested.
-
-Text consolidation committed. Image creation deferred. Existing OpenAPI JSON and tests deliberately unchanged. CI and final link review remain required.
+Before merging PR #117, confirm current main has not moved, the diff changes only documentation, active relative links resolve, historical evidence remains accessible and all existing PR checks pass. Review the rendered diagram layout. No application release is requested. The repository CI/CD retirement audit is a separate future change, not part of this documentation PR.
