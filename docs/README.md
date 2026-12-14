@@ -13,6 +13,7 @@ Current main source baseline: 4 December 2026. Start here. Each guide has a sing
 | [OpenAPI](openapi.json) | Machine-readable specification |
 | [Job lifecycle](JOB_STATUSES.md) | Progress and terminal states |
 | [Resilience](RESILIENCE.md) | Retries, timeouts, cost protection, watchdog, recovery, incident triage and limitations |
+| [Resilience improvement register](RESILIENCY_ROADMAP.md) | Verified status, deferred work and commercial-launch gates |
 | [Operations](OPERATIONS.md) | Media retention and safe cleanup |
 | [AI configuration](AI_CONFIGURATION.md) | Models, templates and scenario assets |
 
@@ -22,6 +23,6 @@ Current main source baseline: 4 December 2026. Start here. Each guide has a sing
 
 ## Historical archive
 
-[Historical documents and evidence](archive/README.md) retain original decisions. Compatibility references at old filenames are historical, not current instructions.
+[Historical documents and evidence](archive/README.md) retain original decisions. Compatibility references at old filenames are historical, not current instructions, except the active improvement register above.
 
 Source-verified, CI-verified, deployment-verified and live fault-injection-verified are different evidence levels. No payment-readiness claim. Update the relevant current guide when implementation changes.

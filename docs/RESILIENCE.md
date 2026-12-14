@@ -104,7 +104,7 @@ Existing offline regression tests cover duplicate admission, retry eligibility, 
 
 The main remaining limitations are atomic terminal-state fencing across new paid admissions, complete watchdog coverage and rearming, verification of final media delivery, operational alerting and live failure testing. Customer entitlement, payment/refund controls and the planned 24-hour retention policy are also not complete. The current system should not be described as payment-ready.
 
-Historical implementation records, individual resilience findings, release logs and acceptance criteria are preserved separately in the [historical resilience tracker](archive/RESILIENCY_ROADMAP.md). The pending terminal-state work is tracked in [PR 116](https://github.com/rorygleeson/afl-video-platform/pull/116). These records support engineering maintenance without interrupting the explanation of the current design.
+The platform is currently in controlled development/testing mode. Further resilience engineering is deferred unless normal usage exposes a material issue. Terminal-state protection and retention are planned before payment integration; customer entitlement and refunds belong to payment integration. See the [active improvement register](RESILIENCY_ROADMAP.md) for current priorities and the [historical evidence](archive/RESILIENCY_ROADMAP.md) for detailed release records. The unmerged terminal-state work is tracked in [PR 116](https://github.com/rorygleeson/afl-video-platform/pull/116).
 
 For related technical information see [architecture](ARCHITECTURE.md), [job lifecycle](JOB_STATUSES.md), [operations](OPERATIONS.md) and [CI/CD](CI_CD.md).
 
