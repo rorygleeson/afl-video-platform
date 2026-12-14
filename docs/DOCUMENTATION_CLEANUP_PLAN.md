@@ -16,7 +16,7 @@ The [documentation index](README.md) links the current architecture, infrastruct
 
 | Placement | Embedded source |
 |---|---|
-| Root README architecture | Existing AWS architecture PNG and high-level SVG |
+| Root README architecture | Source-defined high-level SVG |
 | Root README customer journey | [customer-journey.svg](customer-journey.svg) |
 | Architecture and event-driven processing | Existing [event-driven-handoffs.svg](event-driven-handoffs.svg) |
 | CI/CD | [ci-cd-pipeline.svg](ci-cd-pipeline.svg) |
@@ -24,7 +24,7 @@ The [documentation index](README.md) links the current architecture, infrastruct
 | Retry decisions | [recovery-decisions.svg](recovery-decisions.svg) |
 | Watchdog recovery | [watchdog-recovery.svg](watchdog-recovery.svg) |
 
-New diagrams are source-controlled SVGs with labelled service and process blocks, not official AWS icon artwork. Existing artwork remains intact.
+Architecture and event diagrams embed AWS Architecture Icons from the 48px service icon collection; process-only diagrams use labelled blocks. Older illustrative PNGs are retained but not used as the authoritative overview.
 
 ## Acceptance
 

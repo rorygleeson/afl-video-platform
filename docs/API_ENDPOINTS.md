@@ -31,10 +31,10 @@ The following entries have been checked against the **actual dispatcher**, not c
 | 19 | POST | `/jobs/{jobId}/assembly` | `start_assembly` | No Idempotency-Key header required; verifies three completed scene objects, reserves one `final-{jobId}` execution and reconciles QUEUED reservation. Current normal sequence uses EventBridge instead. |
 | 20 | GET | `/jobs/{jobId}/assembly` | `assembly_public` | `200 {jobId,assembly:{status,ready,enabled,...}}`, with fresh final `url` and `downloadUrl` when completed. |
 
-**Not HTTP endpoints:** `image_sequence_event` and `video_sequence_event` are IAM/EventBridge-delivered Lambda events. `op:"reconcile_assembly"` is internal Lambda invocation by the watchdog, never a public REST route. The API Gateway OPTIONS mock isn't an application business endpoint.
+**Not HTTP endpoints:** `image_sequence_event` and `video_sequence_event` are IAM/EventBridge-delivered Lambda events. `op:"reconcile_assembly"`, `op:"record_recovery_issue"` and `op:"recover_existing_google_interaction"` are internal Lambda invocations, never public REST routes. The API Gateway OPTIONS mock isn't an application business endpoint.
 
 ## Shared rules
 
 Use the same idempotency key and input when replaying a supported creation request. Signed URLs are short-lived; renew through read-only endpoints. Never treat a lost response as evidence that Google rejected a paid POST. The API supports internal EventBridge and IAM-invoked recovery operations which are not public HTTP endpoints. See [job statuses](JOB_STATUSES.md) and [recovery](RESILIENCE.md).
 
-The existing OpenAPI JSON has not been changed in this Markdown-only cleanup. Route inventory is checked by existing CI; schema-level alignment requires separate review.
+The existing OpenAPI JSON has not been changed in this documentation-only cleanup. Route inventory is checked by existing CI; schema-level alignment requires separate review.

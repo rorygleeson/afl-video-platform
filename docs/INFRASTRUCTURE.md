@@ -25,6 +25,7 @@ Seven handler implementations exist: API, image, Google video, assembly, watchdo
 | Assembly | 600s | 2048 MB |
 | Watchdog | 60s | 256 MB |
 | Legacy video auth | 50s | 256 MB |
+| Legacy mock video | 30s | 256 MB |
 
 ## Storage and orchestration
 
@@ -36,4 +37,4 @@ Image workflow timeout is 1800s and Map concurrency is three per job. Video work
 
 API and workers use scoped runtime IAM roles; GitHub release access uses OIDC. CloudFront uses a private origin. Google access uses federation, described in [security](SECURITY.md). Do not deploy entire source templates to reconcile drift without a reviewed preview. Legacy resources require explicit dependency review before removal.
 
-Existing diagrams (image review deferred): [architecture-high-level.svg](architecture-high-level.svg), [generation-and-retries.svg](generation-and-retries.svg).
+Architecture references: [architecture-high-level.svg](architecture-high-level.svg), [generation-and-retries.svg](generation-and-retries.svg).

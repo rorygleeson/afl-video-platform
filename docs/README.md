@@ -19,7 +19,7 @@ Current main source baseline: 4 December 2026. Start here. Each guide has a sing
 
 ## Architecture and operating diagrams
 
-[architecture-high-level.svg](architecture-high-level.svg), [event-driven-handoffs.svg](event-driven-handoffs.svg), [generation-and-retries.svg](generation-and-retries.svg). New explanatory diagrams: [customer journey](customer-journey.svg), [controlled CI/CD](ci-cd-pipeline.svg), [resilience architecture](resilience-overview.svg), [retry decisions](recovery-decisions.svg), [watchdog recovery](watchdog-recovery.svg). Existing AWS diagrams are retained.
+[architecture-high-level.svg](architecture-high-level.svg), [event-driven-handoffs.svg](event-driven-handoffs.svg), [generation-and-retries.svg](generation-and-retries.svg). New explanatory diagrams: [customer journey](customer-journey.svg), [controlled CI/CD](ci-cd-pipeline.svg), [resilience architecture](resilience-overview.svg), [retry decisions](recovery-decisions.svg), [watchdog recovery](watchdog-recovery.svg). Architecture diagrams use embedded AWS service artwork from the AWS Architecture Icons release, mirrored in the [icon source](https://github.com/whchoi98/aws-diagrams/tree/main/skills/aws-diagram-design/assets/aws-icons).
 
 ## Historical archive
 

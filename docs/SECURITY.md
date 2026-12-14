@@ -5,7 +5,7 @@ Source baseline: main dde4c6e. Security responsibilities are separated across cl
 | Boundary | Mechanism |
 |---|---|
 | Browser and frontend | CloudFront serves a private S3 origin; API returns short-lived signed media URLs |
-| API | Developer-mode API Gateway access controls, input validation, job and attempt identifiers |
+| API | Developer-mode API Gateway API key (usage plan; not customer authentication), input validation, job and attempt identifiers |
 | AWS runtime | Lambda execution roles and scoped Step Functions invocation/inspection permissions |
 | AWS to Google | Workload Identity Federation: AWS identity exchanged for Google credentials with service-account impersonation; no long-lived Google key required by this design |
 | GitHub to AWS | OIDC deployment role, separate from runtime roles |

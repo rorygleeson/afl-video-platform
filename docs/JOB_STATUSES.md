@@ -2,7 +2,7 @@
 
 Current main source baseline: 4 December 2026. Source: [API](../src/api/handler.py) and worker handlers.
 
-**Image placeholder — customer-journey.png:** selfie to images, sequential videos, stitching and playback.
+![Customer journey](customer-journey.svg)
 
 The persisted job.status describes the reference-image workflow, not the entire customer job. The API computes overall progress from durable scene, assembly and named execution evidence. The browser displays that progress; it does not own the later handoffs.
 
@@ -52,4 +52,4 @@ A first confirmed FFmpeg failure is RETRYING while the named workflow can retry 
 
 A known interaction may be recovered without another paid POST by the guarded poll-only redrive. Durable recovery issues are operational evidence, not a new customer terminal status. A completed assembly record and signed URL do not prove the final object is still present (RA-08).
 
-See [retry policy](RESILIENCE.md), [API contract](API_ENDPOINTS.md) and [resilience roadmap](RESILIENCE.md).
+See [retry policy](RESILIENCE.md), [API contract](API_ENDPOINTS.md) and [resilience improvement register](RESILIENCY_ROADMAP.md).
