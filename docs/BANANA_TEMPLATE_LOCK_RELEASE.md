@@ -1,13 +1,5 @@
-# Nano Banana template-lock prompt release — 12 November 2026
+# BANANA TEMPLATE LOCK RELEASE — archived
 
-> **DOCUMENT STATUS — HISTORICAL / STAGE-SPECIFIC (reviewed 16 November 2026).** This records the design, release or resource assumptions at its original date; some model providers, payment gates, retries, waits, deployment commands and UI behaviour have since changed. **Do not use this file as today's operational contract or run its historical deployment instructions without a new live-state review.** Current references: [documentation index](README.md), [HTTP API](API_ENDPOINTS.md), [retry and timeout contract](RETRIES_AND_TIMEOUTS.md), [job statuses](JOB_STATUSES.md), [architecture](ARCHITECTURE.md), and [resilience audit](RESILIENCE_AUDIT_2026-11-16.md).
+**DOCUMENT STATUS — HISTORICAL / STAGE-SPECIFIC.** This is a compatibility reference, not an operational instruction. See the [documentation index](README.md) and [current guide](AI_CONFIGURATION.md).
 
-## Preconditions
-- Confirmed live S3 image `config.json` exactly matched GitHub (SHA-256 `84b0c923015b7bca007399c799881a4b77c68aa01a10ddfb0a376414fb6ed962`).
-- Proposed change merged via PR #57; all existing repository tests passed.
-- Scoped to the shared image-editing prompt plus a Scene 1-only clarification. Scene 2 and 3 instructions are unchanged.
-
-## Execution
-- Guarded publish workflow checks the original S3 SHA and conditional ETag before a single config object write.
-- Reads back the object, verifies SHA, and prints the new S3 VersionId.
-- No Google model invocation, changes to master scene images, video animation, infrastructure or UI.
+The original text is preserved in [archive/BANANA_TEMPLATE_LOCK_RELEASE.md](archive/BANANA_TEMPLATE_LOCK_RELEASE.md). For its original relative link context, see the [pinned historical repository](https://github.com/rorygleeson/afl-video-platform/blob/dde4c6e767b5f2e9dcc39661557ddefef91a249d/docs/BANANA_TEMPLATE_LOCK_RELEASE.md).
