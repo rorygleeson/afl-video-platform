@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 import zipfile
-from preview_multi_sport_migration import code_sha, repack, rollback_backend, SHARED
+from preview_multi_sport_migration import code_sha, repack, rollback_backend, SHARED, role_dependency, assess
 
 class PackageTest(unittest.TestCase):
     def test_preserve_dependencies_and_google_handler(self):
@@ -37,5 +37,22 @@ class PackageTest(unittest.TestCase):
         self.assertIn(policy,result)
         self.assertEqual(result.replace(policy,b""),old)
         with self.assertRaises(ValueError): rollback_backend(old,b"bad")
+
+    def test_dynamic_role_needs_exact_live_match(self):
+        detail={"Target":{"Attribute":"Properties","Name":"Role","RequiresRecreation":"Never"},
+                "Evaluation":"Dynamic","ChangeSource":"ResourceAttribute","CausingEntity":"ApiRole.Arn"}
+        self.assertTrue(role_dependency("ApiLambda",detail,["ApiLambda"]))
+        self.assertFalse(role_dependency("ApiLambda",detail,[]))
+        detail["CausingEntity"]="UnexpectedRole.Arn"
+        self.assertFalse(role_dependency("ApiLambda",detail,["ApiLambda"]))
+    def test_conditional_permission_is_not_blanket_approved(self):
+        r={"LogicalResourceId":"DeveloperPreflightInvokePermission","Action":"Modify","Replacement":"Conditional",
+           "Details":[{"Target":{"Attribute":"Properties","Name":"FunctionName","RequiresRecreation":"Always"},
+                       "Evaluation":"Dynamic","ChangeSource":"ResourceAttribute","CausingEntity":"GoogleWorkerLambda.Arn"}]}
+        doc={"Status":"CREATE_COMPLETE","Changes":[{"ResourceChange":r}]}
+        self.assertTrue(any("DeveloperPreflightInvokePermission" in e for e in assess("google",doc)))
+        self.assertFalse(any("DeveloperPreflightInvokePermission" in e for e in assess("google",doc,{"roles":[],"permissions":["DeveloperPreflightInvokePermission"]})))
+        r["Details"][0]["CausingEntity"]="UnrelatedLambda.Arn"
+        self.assertTrue(any("DeveloperPreflightInvokePermission" in e for e in assess("google",doc,{"roles":[],"permissions":["DeveloperPreflightInvokePermission"]})))
 
 if __name__=="__main__": unittest.main()

@@ -69,9 +69,56 @@ def rollback_backend(old, candidate):
     require(policy.count(b"states:DescribeStateMachineForExecution")==1 and policy.count(b"states:RedriveExecution")==1 and b"execution:afl-app-dev-google-omni:real-*" in policy,"Unexpected recovery policy")
     return old.replace(end,policy+end)
 
-def assess(label, result):
-    # Strict report: conditional replacements are review-required, not exemptions.
-    from validate_change_set import dependency_only, google_dependency_only
+ROLE_REFS = {
+    "ApiLambda": ("ApiRole.Arn", "afl-app-dev-api", "afl-app-dev-api-role"),
+    "ImageWorkerLambda": ("ImageWorkerRole.Arn", "afl-app-dev-image-worker", "afl-app-dev-image-worker-role"),
+    "GoogleWorkerLambda": ("GoogleWorkerRole.Arn", "afl-app-dev-google-omni-worker", "afl-app-dev-google-omni-role"),
+}
+
+def role_dependency(logical, detail, verified_roles):
+    t=detail.get("Target",{})
+    return (logical in verified_roles and logical in ROLE_REFS
+            and t.get("Attribute")=="Properties" and t.get("Name")=="Role"
+            and t.get("RequiresRecreation")=="Never"
+            and detail.get("Evaluation")=="Dynamic" and detail.get("ChangeSource")=="ResourceAttribute"
+            and detail.get("CausingEntity")==ROLE_REFS[logical][0])
+
+def verify_dependencies(cf, lam, events, label, changes):
+    from preview_release_change_set import verify_reconcile_permission
+    from validate_change_set import expected_reconcile_permission, google_preflight_permission_only
+    verified={"roles":[], "permissions":[]}
+    for logical,(_,function,role) in ROLE_REFS.items():
+        if logical not in PROPERTIES[label]: continue
+        cfg=lam.get_function_configuration(FunctionName=function)
+        if cfg.get("Role")==f"arn:aws:iam::134387458447:role/{role}":
+            verified["roles"].append(logical)
+    for item in changes:
+        r=item.get("ResourceChange",{})
+        logical=r.get("LogicalResourceId")
+        if label=="backend" and expected_reconcile_permission(r,True):
+            if verify_reconcile_permission(cf,lam,events,STACKS[label],changes):
+                # Confirm the CFN physical permission ID also names the live policy statement.
+                doc=json.loads(lam.get_policy(FunctionName="afl-app-dev-image-worker")["Policy"])
+                if any(x.get("Sid")==r.get("PhysicalResourceId") and x.get("Action")=="lambda:InvokeFunction"
+                       and x.get("Principal",{}).get("Service")=="events.amazonaws.com"
+                       and x.get("Condition",{}).get("ArnLike",{}).get("AWS:SourceArn")=="arn:aws:events:ap-southeast-2:134387458447:rule/afl-app-dev-reconcile-images" for x in doc["Statement"]):
+                    verified["permissions"].append(logical)
+        if label=="google" and google_preflight_permission_only(r):
+            resource=cf.describe_stack_resource(StackName=STACKS[label],LogicalResourceId=logical)["StackResourceDetail"]
+            doc=json.loads(lam.get_policy(FunctionName="afl-app-dev-google-omni-worker")["Policy"])
+            if resource.get("PhysicalResourceId")==r.get("PhysicalResourceId") and any(
+                x.get("Sid")==r.get("PhysicalResourceId") and x.get("Effect")=="Allow"
+                and x.get("Action")=="lambda:InvokeFunction"
+                and x.get("Resource")=="arn:aws:lambda:ap-southeast-2:134387458447:function:afl-app-dev-google-omni-worker"
+                and x.get("Principal",{}).get("AWS")=="arn:aws:iam::134387458447:role/afl-video-github-deploy-role"
+                and not x.get("Condition") for x in doc["Statement"]):
+                verified["permissions"].append(logical)
+    return verified
+
+def assess(label, result, verified=None):
+    # Exact, live-verified dependency exceptions only. Other conditional replacements block.
+    from validate_change_set import dependency_only, google_dependency_only, expected_reconcile_permission, google_preflight_permission_only
+    verified=verified or {"roles":[], "permissions":[]}
     errors=[]
     if result["Status"]!="CREATE_COMPLETE": return ["Change set not CREATE_COMPLETE"]
     changes=result.get("Changes",[])
@@ -81,6 +128,8 @@ def assess(label, result):
         logical=r.get("LogicalResourceId")
         seen.add(logical)
         if logical not in PROPERTIES[label]:
+            if logical in verified["permissions"] and ((label=="backend" and expected_reconcile_permission(r,True)) or (label=="google" and google_preflight_permission_only(r))):
+                continue
             if (label=="backend" and dependency_only(r)) or (label=="google" and google_dependency_only(r)):
                 continue
             errors.append(f"{logical}: unexpected dependency/resource")
@@ -91,13 +140,14 @@ def assess(label, result):
         if not details: errors.append(f"{logical}: missing change detail")
         for d in details:
             t=d.get("Target",{})
+            if role_dependency(logical,d,verified["roles"]): continue
             if t.get("Attribute")!="Properties" or t.get("Name") not in PROPERTIES[label][logical] or t.get("RequiresRecreation")!="Never":
                 errors.append(f"{logical}: unexpected property {t.get('Name')}")
     for missing in set(PROPERTIES[label])-seen-{"ProxyAny"}:
         errors.append(f"{missing}: expected change absent")
     return errors
 
-def preview(cf,label,template,params,run):
+def preview(cf,lam,events,label,template,params,run):
     name=f"afl-multi-sport-preview-{run}-{label}"
     stack=STACKS[label]
     created=False
@@ -118,7 +168,14 @@ def preview(cf,label,template,params,run):
             require(page["ChangeSetId"]==result["ChangeSetId"],"Change set identity mismatch")
             changes.extend(page.get("Changes",[]));token=page.get("NextToken")
         result["Changes"]=changes
-        return {"status":result["Status"],"reason":result.get("StatusReason",""),"changes":changes,"issues":assess(label,result),"executed":False}
+        verified={"roles":[], "permissions":[]}
+        verification_error=None
+        if result["Status"]=="CREATE_COMPLETE":
+            try: verified=verify_dependencies(cf,lam,events,label,changes)
+            except Exception as exc: verification_error=f"{type(exc).__name__}: {exc}"
+        issues=assess(label,result,verified)
+        if verification_error: issues.append(verification_error)
+        return {"status":result["Status"],"reason":result.get("StatusReason",""),"changes":changes,"issues":issues,"live_dependency_checks":verified,"executed":False}
     finally:
         if created: cf.delete_change_set(StackName=stack,ChangeSetName=name)
 
@@ -183,7 +240,7 @@ def run(candidate,out,pins,run_id,create):
         save()
         if create:
             for label in STACKS:
-                report["previews"][label]=preview(cf,label,proposed[label],params[label],run_id)
+                report["previews"][label]=preview(cf,lam,boto3.client("events",region_name=REGION),label,proposed[label],params[label],run_id)
                 save()
             if not any(x["issues"] for x in report["previews"].values()):
                 report["verdict"]="PREVIEW_PASSED_NOT_AUTHORIZED_TO_DEPLOY"
