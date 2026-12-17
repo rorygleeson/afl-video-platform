@@ -1,0 +1,72 @@
+name: Deploy reviewed Winning Kick migration (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type DEPLOY_WINNING_KICK to execute the reviewed migration
+        required: true
+        type: string
+      jobs_confirmation:
+        description: Type NO_ACTIVE_JOBS only after closing the app and confirming no active or ambiguous jobs
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: afl-dev-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'DEPLOY_WINNING_KICK' && inputs.jobs_confirmation == 'NO_ACTIVE_JOBS'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          ref: e87b986f478e3f39013768daca4b4aa1b93e557b
+          path: migration-candidate
+          persist-credentials: false
+          sparse-checkout: |
+            infrastructure/app
+            src
+            scripts
+            sports
+            frontend
+            catalog.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Require reviewed candidate merged into main; validate offline
+        run: |
+          git merge-base --is-ancestor e87b986f478e3f39013768daca4b4aa1b93e557b HEAD
+          test "$(git -C migration-candidate rev-parse HEAD)" = "e87b986f478e3f39013768daca4b4aa1b93e557b"
+          git diff --exit-code e87b986f478e3f39013768daca4b4aa1b93e557b HEAD -- src infrastructure/app sports frontend catalog.json
+          python migration-candidate/scripts/validate_scenario_assets.py > /tmp/scenario-manifest.json
+          python scripts/test_deploy_multi_sport_cutover.py
+          python scripts/test_preview_multi_sport_migration.py
+          python -m pip install --disable-pip-version-check 'boto3>=1.35,<2'
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::134387458447:role/afl-video-github-deploy-role
+          aws-region: ap-southeast-2
+          role-session-name: afl-multi-sport-controlled-cutover
+      - name: Deploy exact reviewed release; verify authenticated catalogue before publishing frontend
+        env:
+          MIGRATION_CANDIDATE: e87b986f478e3f39013768daca4b4aa1b93e557b
+          DEPLOY_CONFIRMATION: ${{ inputs.confirmation }}
+          JOBS_CONFIRMATION: ${{ inputs.jobs_confirmation }}
+          AFL_API_KEY: ${{ secrets.AFL_API_KEY }}
+        run: python -u scripts/deploy_multi_sport_cutover.py migration-candidate /tmp/scenario-manifest.json deployment-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: migration-deployment-evidence
+          path: deployment-evidence/
+          if-no-files-found: warn
+          retention-days: 30
