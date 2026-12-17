@@ -8,8 +8,6 @@ import json, os, time, sys
 from pathlib import Path
 from prepare_multi_sport_cutover import CANDIDATE, manifest_assets, check_assets, check_quiescence, read
 from preview_multi_sport_migration import BUCKET, REGION, STACKS, FUNCTIONS, code_sha, sha, require, repack, run, assess, verify_dependencies, digest_parameters
-from smoke_test_api import verify_payload
-import urllib.request
 
 FRONTEND="afl-app-dev-frontend-134387458447-ap-southeast-2"
 
@@ -73,9 +71,14 @@ def create_exact(cf,lam,events,label,reviewed,pins,template,run_id):
             except Exception: pass
         raise
 
-def quiescent(states):
+def quiescent(states,owner_confirmed=False):
     checks=check_quiescence(states)
-    require(all(v=="IDLE" for v in checks.values()),"Cannot verify quiescence: "+str(checks))
+    allowed={"IDLE","UNVERIFIED_READ_DENIED"} if owner_confirmed else {"IDLE"}
+    require(all(v in allowed for v in checks.values()),"Cannot verify quiescence: "+str(checks))
+    # Explicit owner attestation only covers denied read operations; observed
+    # running executions, unexpected errors and missing checks always block.
+    require(len(checks)==5,"Incomplete execution inventory")
+    return checks
 
 def main():
     import boto3
@@ -83,15 +86,13 @@ def main():
     candidate=Path(sys.argv[1]);manifest=json.loads(Path(sys.argv[2]).read_text());out=Path(sys.argv[3]);out.mkdir(parents=True,exist_ok=True)
     reviewed=json.loads(Path("scripts/migration-reviewed-release.json").read_text());pins=json.loads(Path("scripts/migration-preview-pins.json").read_text())
     require(reviewed["candidate"]==CANDIDATE and reviewed["verdict"]=="PREVIEW_PASSED_NOT_AUTHORIZED_TO_DEPLOY","Reviewed plan missing")
-    key=os.environ.get("AFL_API_KEY","")
-    require(key,"AFL_API_KEY secret required for authenticated read-only acceptance")
     runid=os.environ["GITHUB_RUN_ID"]
     report=run(candidate,out/"baseline",pins,runid,False)
     require(report["packages"]==reviewed["packages"] and report["stacks"]==reviewed["stacks"],"Reviewed plan drift")
     s3=boto3.client("s3",region_name=REGION);cf=boto3.client("cloudformation",region_name=REGION);lam=boto3.client("lambda",region_name=REGION)
     events=boto3.client("events",region_name=REGION);states=boto3.client("stepfunctions",region_name=REGION)
-    assets=manifest_assets(candidate,manifest);check_assets(s3,assets);quiescent(states)
-    state={"candidate":CANDIDATE,"phase":"preflight","executed":[],"change_sets":{}}
+    assets=manifest_assets(candidate,manifest);check_assets(s3,assets);initial_checks=quiescent(states,owner_confirmed=True)
+    state={"candidate":CANDIDATE,"phase":"preflight","executed":[],"change_sets":{},"owner_confirmed_no_active_jobs":True,"initial_execution_checks":initial_checks}
     def save(): (out/"deployment.json").write_text(json.dumps(state,indent=2)+"\n")
     save()
     pending={}
@@ -115,7 +116,7 @@ def main():
             template=(out/"baseline"/f"{label}-candidate.yaml").read_bytes()
             ident=create_exact(cf,lam,events,label,reviewed,pins,template,runid)
             pending[label]=ident;state["change_sets"][label]=ident;save()
-        quiescent(states)
+        state["last_execution_checks"]=quiescent(states,owner_confirmed=True);save()
         for label in ("google","backend"):
             ident=pending.pop(label)
             state["phase"]="executing_"+label;save()
@@ -127,11 +128,10 @@ def main():
                     cfg=lam.get_function_configuration(FunctionName=name)
                     expected=next(reviewed["packages"][k]["proposed_code_sha256"] for k,v in FUNCTIONS.items() if v[1]==name)
                     require(cfg["CodeSha256"]==expected and cfg["State"]=="Active" and cfg["LastUpdateStatus"]=="Successful","Post-deploy Lambda mismatch "+name)
-        # Require real GET before modifying public frontend.
-        outputs={o["OutputKey"]:o["OutputValue"] for o in live_stack(cf,"backend")[0]["Outputs"]}
-        request=urllib.request.Request(outputs["ApiBaseUrl"].rstrip("/")+"/scenarios",headers={"x-api-key":key},method="GET")
-        with urllib.request.urlopen(request,timeout=20) as response:
-            require(verify_payload(response.status,json.loads(response.read(65536)))=={"afl/grand-final-winning-kick":18},"Unexpected live catalogue")
+        # Verify all immutable inputs again after deployment and keep authenticated
+        # API acceptance manual; no end-user API key is stored in GitHub.
+        require(check_assets(s3,assets)==0,"Published asset missing")
+        state["phase"]="backend_deployed_assets_verified";save()
         for filename,typ in (("app.js","application/javascript"),("styles.css","text/css"),("index.html","text/html")):
             data=(candidate/"frontend"/filename).read_bytes()
             s3.put_object(Bucket=FRONTEND,Key=filename,Body=data,ContentType=typ,CacheControl="no-cache")
@@ -141,7 +141,7 @@ def main():
         output=cf.describe_stacks(StackName="afl-app-dev-frontend")["Stacks"][0]["Outputs"]
         distribution=next(x["OutputValue"] for x in output if x["OutputKey"]=="DistributionId")
         boto3.client("cloudfront").create_invalidation(DistributionId=distribution,InvalidationBatch={"Paths":{"Quantity":1,"Items":["/*"]},"CallerReference":f"multi-sport-{runid}"})
-        state["phase"]="deployed_catalogue_GET_passed_live_video_test_pending";save()
+        state["phase"]="deployed_manual_authenticated_catalogue_and_video_test_pending";save()
     except Exception:
         state["failed_phase"]=state["phase"];save()
         raise

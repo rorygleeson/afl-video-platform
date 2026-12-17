@@ -12,6 +12,16 @@ class Guards(unittest.TestCase):
         class States:
             def list_executions(self,**kw): return {"executions":[{}]}
         with self.assertRaises(ValueError): quiescent(States())
+    def test_owner_attestation_covers_only_access_denied(self):
+        class Denied(Exception):
+            response={"Error":{"Code":"AccessDenied"}}
+        class States:
+            def list_executions(self,**kw): raise Denied()
+        with self.assertRaises(ValueError): quiescent(States())
+        self.assertTrue(all(v=="UNVERIFIED_READ_DENIED" for v in quiescent(States(),owner_confirmed=True).values()))
+        class Running:
+            def list_executions(self,**kw): return {"executions":[{}]}
+        with self.assertRaises(ValueError): quiescent(Running(),owner_confirmed=True)
     def test_idle_jobs_ok(self):
         class States:
             def list_executions(self,**kw): return {"executions":[]}
