@@ -1,2 +1,5 @@
 # Reviewed false positive: documentation sentence describing derived S3 paths, not a credential.
 37eb39a3c7d96b23d5bc2b676f40a63c8bdb15d3:docs/MULTI_SPORT_EXPANSION_PLAN.md:generic-api-key:136
+
+# Reviewed false positive: AWS Lambda code SHA256 hash.
+dd502f7bb98dd279b90aed5f572e09b8983109b8:scripts/migration-preview-pins.json:generic-api-key:15
