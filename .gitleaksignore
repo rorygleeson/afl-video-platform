@@ -1,0 +1,2 @@
+# Reviewed false positive: documentation sentence describing derived S3 paths, not a credential.
+37eb39a3c7d96b23d5bc2b676f40a63c8bdb15d3:docs/MULTI_SPORT_EXPANSION_PLAN.md:generic-api-key:136
