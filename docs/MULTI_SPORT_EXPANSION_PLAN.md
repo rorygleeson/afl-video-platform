@@ -1,6 +1,6 @@
 # Multi-sport expansion roadmap
 
-**Status:** Planned — implementation not started  
+**Status:** Implementation started on `feature/multi-sport-catalogue` — not deployed  
 **Created:** 17 December 2026  
 **Source audit baseline:** `dde4c6e767b5f2e9dcc39661557ddefef91a249d`  
 **Scope of first release:** Refactor the existing AFL Grand Final Winning Kick only.
@@ -23,14 +23,14 @@ Tick a task only after its acceptance evidence is recorded in this document or l
 
 ### Phase 1 — Design and preparation
 
-- [ ] **MS-01 — Agree architecture and scope.** Review this roadmap; confirm config ownership, API shape, naming, release strategy, three-scene boundary and explicit exclusions. Evidence: recorded decisions and approved design.
+- [x] **MS-01 — Agree architecture and scope.** Review this roadmap; confirm config ownership, API shape, naming, release strategy, three-scene boundary and explicit exclusions. Evidence: recorded decisions and approved design.
 - [ ] **MS-02 — Capture current baseline and backup.** Record Git commit, live stack templates, Lambda ZIP hashes, IAM, S3 object metadata/checksums, original rendered prompts, models, scene durations and existing job/status behaviour; note existing drift. Confirm a recoverable rollback plan and quiesce jobs before cutover.
 - [ ] **MS-03 — Finalise configuration schemas.** Define catalogue, sport/team metadata, scenario release manifest, scene IDs, image and video configuration, enabled states, version pinning, path safety and missing/invalid configuration behaviour. Store schema examples and document ownership.
 
 ### Phase 2 — Configuration and assets
 
 - [ ] **MS-04 — Reorganise existing Winning Kick content.** Move all 54 required masked images and original current image/video config and three prompt files into the new source hierarchy. Preserve bytes; retain historical/obsolete files in history or clearly marked archive, not active publishing. Do not move live S3 assets yet.
-- [ ] **MS-05 — Create catalogue and sport configuration.** Add AFL and Winning Kick as the sole enabled entries; all 18 teams, names, approved uniform descriptions and scene labels. Preserve original rendered prompt output even if a variable name is generalised.
+- [x] **MS-05 — Create catalogue and sport configuration.** Add AFL and Winning Kick as the sole enabled entries; all 18 teams, names, approved uniform descriptions and scene labels. Preserve original rendered prompt output even if a variable name is generalised.
 - [ ] **MS-06 — Implement shared scenario resolver.** Proposed `src/common/scenario_catalog.py`; validated catalogue/ID lookup, job-scoped asset prefix/configuration, immutable release references, team lookup; no extra service. Resolve only server-trusted paths and reject unknown or disabled selections. Version or snapshot all inputs needed for consistent retries, including team metadata.
 - [ ] **MS-07 — Generic scenario/asset validator.** Validate schema, three ordered scene IDs, supported models/durations, allowed template variables, required complete team masters, safe path segments, PNG format/size/aspect, prompt render and byte/hash manifest. Never start billable work with incomplete or malformed assets.
 
@@ -64,7 +64,7 @@ Proposed single layout in the existing source repository and existing scenario a
 catalog.json
 sports/
   afl/
-    teams.json
+    teams/v1.json
     scenarios/
       grand-final-winning-kick/
         v1/
@@ -78,7 +78,7 @@ sports/
           video/scene3-video.txt
 ```
 
-Catalogue selects enabled sports/scenarios and active versions. Sport config owns team metadata; scenario config owns supported teams, ordered scene labels and image instructions; video config owns durations, templates and commentary. Exact release references must be pinned per job (MS-03/MS-06 decide how team metadata is versioned). Frontend never supplies a trusted arbitrary S3 key. New releases must not overwrite active immutable release content. No permanent original Winning Kick path fallback.
+Catalogue selects enabled sports/scenarios and active versions. Immutable sport team configuration (`sports/<sport>/teams/<version>.json`) owns team metadata; scenario config owns supported teams, ordered scene labels and image instructions; video config owns durations, templates and commentary. Exact release references must be pinned per job. The scenario release's `teamVersion` pins the immutable sport team metadata. Only new-job selection reads `catalog.json`; retries resolve the stored sport/scenario/version. Never overwrite an existing published version. Frontend never supplies a trusted arbitrary S3 key. New releases must not overwrite active immutable release content. No permanent original Winning Kick path fallback.
 
 ## Source audit notes
 
@@ -124,3 +124,14 @@ Spectacular Mark (already generated 54 candidate references; not imported or ena
 | Date | Task | Evidence / outcome |
 |---|---|---|
 | 17 Dec 2026 | Planning | Static audit baseline `dde4c6e`: 181 current application, infrastructure, scripts, workflow and test files inspected; 54 masked Winning Kick master paths confirmed. No live AWS checks, unit tests, code migration or deployment performed. MS-01 awaits review/sign-off. |
+
+### First implementation checkpoint — 17 Dec 2026
+
+- Branch: `feature/multi-sport-catalogue`, based on `5573b71bc3bdb490b7f279d62aaf9ceeaae5fcac`.
+- MS-01: scope accepted for implementation; retain all existing generation behaviour and only Winning Kick. Use isolated branch until verification.
+- MS-02: source baseline captured, but live AWS baseline and backup are **open** (execution environment has no AWS CLI/configured AWS connection; direct Git HTTPS certificate verification also failed, so GitHub connector is used). No live changes or paid operations.
+- MS-03: initial schema v1 examples and resolver validation added; final schema/publishing validation remains open.
+- MS-04: staged 54 masked masters and 3 video templates under the new hierarchy by reusing their exact Git blob SHAs. Old paths remain temporarily in the branch until integrations/tests are migrated; no permanent runtime fallback.
+- MS-05: initial configuration added: one enabled sport/scenario, 18 existing names/uniform descriptions; original image instructions and video definitions unchanged. Team metadata lives at `sports/afl/teams/v1.json` rather than a mutable `teams.json`; release pins it by version.
+- MS-06: first read-only resolver and six isolated tests implemented; packaging and runtime integration still pending. Offline tests passed (18 teams/54 generated keys, disabled/unknown selections, unsafe paths, release mismatch, pinned retries, second sport and scenario fixtures). Not a full regression suite.
+- MS-07 onward: open. Do not deploy branch or publish assets.

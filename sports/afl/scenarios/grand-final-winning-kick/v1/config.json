@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "sportId": "afl",
+  "scenarioId": "grand-final-winning-kick",
+  "version": "v1",
+  "teamVersion": "v1",
+  "supportedTeams": [
+    "adelaide",
+    "brisbane",
+    "carlton",
+    "collingwood",
+    "essendon",
+    "fremantle",
+    "geelong",
+    "gold-coast",
+    "gws",
+    "hawthorn",
+    "melbourne",
+    "north-melbourne",
+    "port-adelaide",
+    "richmond",
+    "st-kilda",
+    "sydney",
+    "west-coast",
+    "western-bulldogs"
+  ],
+  "sceneLabels": {
+    "scene1": "Run-up",
+    "scene2": "Winning kick",
+    "scene3": "Celebration"
+  },
+  "scenes": [
+    {
+      "id": "scene1",
+      "operation": "image_edit",
+      "model": "gemini-3-pro-image",
+      "enabled": true,
+      "identityOnlyInstructions": "SCENE 1 — FOREGROUND RUN-UP. If Image 1 has a white, grey or blank head-shaped mask, treat it as an edit placeholder. Completely replace that area with the customer selfie person's recognisable face, true hairline, hair and head, without leaving placeholder pixels; preserve the original head placement, neck boundary and all surrounding pixels. Edit ONLY the main ball-carrier's visible head/face/hair and necessary matching exposed skin. Keep his exact forward-facing head angle, naturally focused closed-mouth expression and original head size. Preserve the ENTIRE existing running action, ball in both hands, body position and defender to the LEFT with reaching arm. Do not move, replace or alter the defender, ball, arms, legs, uniform, shorts, stadium or background. Never add goalposts. Everything outside the permitted head and necessary skin adjustment remains exactly as Image 1."
+    },
+    {
+      "id": "scene2",
+      "operation": "image_edit",
+      "enabled": true,
+      "model": "gemini-3-pro-image",
+      "identityOnlyInstructions": "SCENE 2 — REAR THREE-QUARTER APPROACH. If Image 1 has a grey, white or blank head-shaped mask, treat it as an EDIT PLACEHOLDER, not the customer's appearance. Replace the ENTIRE masked region with the customer's real back/side of head, hair, hairline, ear and any naturally visible facial profile from Image 2; leave NO grey placeholder pixels. Keep the exact original head silhouette, rear-facing direction, scale and neck boundary. Edit ONLY the main foreground player's head/hair and necessary exposed neck/skin-tone matching. DO NOT turn the player, reveal a frontal face, change the running pose, move the football from both hands or start the kick. Preserve ALL FOUR original white goalposts, including the two tall central and two shorter outer posts, their positions and red pads. Defenders, other players, original finished guernsey, shorts, socks, grass, stadium and lighting must remain untouched. Preserve the exact clothing colours and designs shown in the team-specific reference image."
+    },
+    {
+      "id": "scene3",
+      "operation": "image_edit",
+      "model": "gemini-3-pro-image",
+      "enabled": true,
+      "identityOnlyInstructions": "SCENE 3 — FRONT-FACING CELEBRATION START FRAME. If Image 1 has an opaque grey or blank head-shaped mask, that is an EDIT PLACEHOLDER, not the customer's appearance: completely replace the placeholder with the selfie person's real head, face, ears, hair and natural hairline, with no remaining grey pixels, while preserving the surrounding background, body, neck and original head placement. If Image 1 has an unmasked head, replace that original head instead. Edit ONLY the central player's visible head/face/hair and necessary neck/skin-tone matching. Preserve his precise selfie hairline, hair volume and real facial age. Start with a naturally neutral, CLOSED-MOUTH face: no teeth, open-mouth shouting or invented smile (any smile belongs later in the video). Keep the original single raised clenched fist, other arm down, exact pose, head position, finished guernsey and shorts. Preserve the two distant teammates as they are, including their clothing, positions and actions. Keep the stadium lights, confetti, pitch and all background details identical to Image 1. No new players, embrace or scene changes."
+    }
+  ],
+  "identityOnlyPrompt": "IDENTITY REPLACEMENT ONLY — EDIT IMAGE 1, DO NOT GENERATE A NEW PHOTOGRAPH.\n\nINPUT ROLES:\nImage 1 is the finished team-specific MASTER PHOTO. It controls the entire scene: all clothing, colours, shorts, player bodies, body proportions, pose, ball, background, opponents, teammates, goalposts, lighting, framing, resolution and composition. Treat it as immutable.\nImage 2 is the CUSTOMER SELFIE. It controls ONLY the selected foreground player's visible head, face, hairstyle and natural skin appearance. The customer must remain recognisably the same person, not a similar-looking athlete.\n\nPERMITTED EDIT REGION: Replace ONLY the selected foreground player's visible head, face and hair. Blend the replacement naturally at the neck boundary. Correct the same foreground player's exposed neck or skin tone ONLY where necessary to match the selfie under the existing lighting; keep the original skin texture, muscle shape, highlights, shadows and anatomy. Do not modify other people.\n\nIDENTITY ACCURACY: Preserve the selfie person's real facial proportions, apparent age, eyes, nose, mouth, ears, jawline, expression where scene-appropriate, and real hairstyle. Transfer the ACTUAL hairline and temple recession, hair density, scalp visibility, colour, length and texture. Do not fill sparse hair, lower the hairline, add volume, beautify, rejuvenate or replace hair with the master player's haircut. Do not make someone artificially bald either. The selfie overrides Image 1 ONLY for the permitted head/skin identity edits.\n\nEVERYTHING ELSE IS LOCKED: Keep the finished master photograph unchanged outside those permitted head and necessary skin areas. NO recolouring or regeneration of any guernsey, shorts, socks, footwear or accessories. NO alterations to player pose, limbs, hands, football, teammates, opponents, crowd, confetti, stadium, goalposts, camera angle, crop, framing, perspective, lighting or shadows. Do not rebuild, reinterpret, enhance or re-stage the photograph. Preserve every unaffected detail of Image 1 as closely as possible. Return ONE portrait 9:16 edited photograph without text or logos.\n\nThe image is fictional AFL-style fan entertainment using a customer-provided selfie."
+}
