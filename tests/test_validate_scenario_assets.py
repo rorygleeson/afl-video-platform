@@ -3,9 +3,9 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from string import Template
+from src.api.video_prompts import render_scene
 from scripts.validate_scenario_assets import LocalAssets, check_prompts, check_png
-from src.common.scenario_catalog import load_job_release, team_master_key
+from src.common.scenario_catalog import load_job_release
 
 ROOT = Path(__file__).resolve().parents[1]
 JOB = {"sportId": "afl", "scenarioId": "grand-final-winning-kick", "scenarioVersion": "v1", "team": "carlton"}
@@ -43,13 +43,11 @@ class AssetValidationTests(unittest.TestCase):
             for scene in image["scenes"]:
                 prompt = image["identityOnlyPrompt"] + "\n\n" + scene["identityOnlyInstructions"]
                 self.assertEqual(baseline["imagePrompts"][scene["id"]], digest(prompt))
-            first, last = baseline["firstName"], baseline["lastName"]
-            variables = {"firstName": first, "lastName": last, "fullName": first + " " + last,
-                         "teamName": release["team"]["name"], "guernsey": release["team"]["uniformDescription"]}
             for scene in release["video"]["scenes"]:
-                commentary = Template(scene["commentaryTemplate"]).substitute(variables)
-                source = ROOT / release["prefix"] / "video" / scene["template"]
-                rendered = Template(source.read_text()).substitute({**variables, "commentary": commentary})
+                result = render_scene(LocalAssets(ROOT), "local", {
+                    **JOB, "team": team, "firstName": baseline["firstName"], "lastName": baseline["lastName"]
+                }, scene["id"])
                 self.assertEqual(expected[scene["id"]], {
-                    "prompt": digest(rendered), "commentary": digest(commentary),
-                    "durationSeconds": scene["durationSeconds"]})
+                    "prompt": digest(result["prompt"]), "commentary": digest(result["commentary"]),
+                    "durationSeconds": result["durationSeconds"]})
+                self.assertFalse(result["videoGenerationEnabled"])

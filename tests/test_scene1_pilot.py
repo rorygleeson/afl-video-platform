@@ -14,7 +14,7 @@ ENV = {
     "AWS_ACCESS_KEY_ID": "FAKEACCESSKEY123", "AWS_SECRET_ACCESS_KEY": "FAKESECRET123",
     "AWS_SESSION_TOKEN": "FAKESESSIONTOKEN", "AWS_EC2_METADATA_DISABLED": "true",
     "UPLOAD_BUCKET": "test-uploads", "ASSET_BUCKET": "test-artifacts",
-    "JOBS_TABLE": "test-jobs", "SCENARIO_CONFIG_KEY": "scenarios/afl-grand-final-winning-kick/v1/config.json",
+    "JOBS_TABLE": "test-jobs",
     "GOOGLE_PROJECT_ID": "afl-video-platform", "GOOGLE_PROJECT_NUMBER": "345956846110",
     "GOOGLE_WIF_POOL_ID": "afl-video-aws", "GOOGLE_WIF_PROVIDER_ID": "afl-aws-dev",
     "GOOGLE_SERVICE_ACCOUNT": "afl-video-worker@afl-video-platform.iam.gserviceaccount.com",
@@ -28,7 +28,10 @@ spec = importlib.util.spec_from_file_location("afl_parallel_worker", SRC / "hand
 worker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(worker)
 import google_direct as google
-CONFIG = json.loads((ROOT / "scenarios/afl-grand-final-winning-kick/v1/config.json").read_text())
+CONFIG = json.loads((ROOT / "sports/afl/scenarios/grand-final-winning-kick/v1/config.json").read_text())
+
+
+SELECTION = {"sportId": "afl", "scenarioId": "grand-final-winning-kick", "scenarioVersion": "v1", "team": "geelong"}
 
 
 def png():
@@ -53,9 +56,9 @@ def image_worker():
 def setup_scene(scene="scene1"):
     mock = image_worker()
     mock.job_by_id.return_value = {
-        "status": "GENERATING_IMAGES", "team": "geelong",
+        **SELECTION, "status": "GENERATING_IMAGES",
         "uploadKey": "uploads/selfie.png",
-        "teamMasterKeys": {s: worker.team_scene_master_key("geelong", s)
+        "teamMasterKeys": {s: worker.team_scene_master_key(SELECTION, s)
                            for s in worker.VALID_SCENES},
         "scenes": {scene: {"status": "PENDING"}},
     }
@@ -82,8 +85,8 @@ class ImageContractTests(unittest.TestCase):
         self.assertEqual({s["model"] for s in CONFIG["scenes"]}, {"gemini-3-pro-image"})
         for scene in CONFIG["scenes"]:
             self.assertNotIn("masterKey", scene)
-            self.assertEqual(worker.team_scene_master_key("geelong", scene["id"]),
-                             f"scenarios/afl-grand-final-winning-kick/v1/teams/geelong/{scene['id']}-start-masked.png")
+            self.assertEqual(worker.team_scene_master_key(SELECTION, scene["id"]),
+                             f"sports/afl/scenarios/grand-final-winning-kick/v1/teams/geelong/{scene['id']}-start-masked.png")
 
     def test_parallel_sfn_and_recovery_unchanged(self):
         template = (ROOT / "infrastructure/app/backend.yaml").read_text()
@@ -99,7 +102,7 @@ class ImageContractTests(unittest.TestCase):
         self.assertIn("ImageReconcileSchedule:", template)
 
     def test_prepare_claims_all_three_scenes(self):
-        job = {"status": "AWAITING_IMAGE_PIPELINE", "team": "geelong", "uploadKey": "uploads/selfie.png"}
+        job = {**SELECTION, "status": "AWAITING_IMAGE_PIPELINE", "uploadKey": "uploads/selfie.png"}
         with patch.object(worker, "job_by_id", return_value=job), \
              patch.object(worker, "load_scenario", return_value=CONFIG), \
              patch.object(worker.S3, "head_object") as head, \

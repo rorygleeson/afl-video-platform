@@ -137,3 +137,12 @@ Spectacular Mark (already generated 54 candidate references; not imported or ena
 - MS-07: generic offline package validator implemented. It validates configuration and all team-rendered prompts, payment gates, required PNG header/size/aspect/checksum and allowlisted SHA-256 manifest. Full PNG byte validation still pending a complete checkout.
 - MS-16: added original Winning Kick prompt baseline hashes from the existing renderer and configurations. All 54 rendered video prompts/commentaries and 3 image prompt strings matched in the isolated comparison with fixed test names; 10 focused tests pass. Runtime integration and full regression remain open.
 - MS-08 onward (except initial MS-16 tests): open. Do not deploy branch or publish assets.
+
+### Runtime integration checkpoint — 18 Dec 2026
+
+- MS-06: shared resolver now supplies public catalogue metadata and job-pinned configuration to API, image and video implementations. API/image package source map includes explicit Python package files. Google ZIP packaging remains an MS-13 blocker.
+- MS-08: API selection now validates sport/scenario/team from S3; persists scenario version, prefix and scene display metadata; idempotent repeats return original job before resolving active catalogue. Public projection handles DynamoDB decimal durations; no new API routes. Generic video filenames. Frontend migration still required, so do not deploy this intermediate branch.
+- MS-09: prepare and direct image submission resolve the stored release; all three masters must exist. Retry/claim logic remains unchanged; configuration failures now use existing pre-submission diagnostic handling.
+- MS-10: actual video renderer resolves versioned team, uniform, commentary, scene template and duration; paid opt-in retained. Existing Google provider submission code is unchanged.
+- MS-16: ran 39 focused tests locally (catalogue/API contracts, actual runtime renderer and 54 original rendered prompt hashes, image prompt and master routing tests). Two local file-existence/image-directory checks not run without a complete binary checkout; AWS SDK dependency is unavailable locally, so AWS SDK-dependent and full regression suites remain open. No AWS actions/paid requests.
+- MS-08/09/10 implementation is source-tested; keep task boxes open until runtime packaging, frontend integration and broader regression are verified. MS-02, live backup, remains open.

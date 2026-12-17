@@ -106,13 +106,9 @@ def ordered_scenes(config):
     return scenes
 
 
-def load_job_release(s3, bucket, job):
-    """Existing jobs resolve their pinned version, never the active catalogue."""
-    sport, scenario, version, team = (job.get(k) for k in ("sportId", "scenarioId", "scenarioVersion", "team"))
+def load_scenario_release(s3, bucket, sport, scenario, version):
+    """Resolve one immutable release independent of team or active catalogue."""
     prefix = release_prefix(sport, scenario, version)
-    team = identifier(team)
-    if "scenarioAssetPrefix" in job and job["scenarioAssetPrefix"] != prefix:
-        raise CatalogueError("Scenario asset path mismatch")
     image = read_json(s3, bucket, prefix + "config.json")
     video = read_json(s3, bucket, prefix + "video/config.json")
     for config in (image, video):
@@ -130,8 +126,6 @@ def load_job_release(s3, bucket, job):
     supported_ids = [identifier(value) for value in supported]
     if len(set(supported_ids)) != len(supported_ids) or not set(supported_ids) <= set(teams):
         raise CatalogueError("Invalid supported teams")
-    if team not in supported_ids:
-        raise CatalogueError("Unsupported team for scenario")
     for entry in teams.values():
         if not isinstance(entry.get("uniformDescription"), str) or not entry["uniformDescription"].strip():
             raise CatalogueError("Invalid uniform description")
@@ -148,7 +142,45 @@ def load_job_release(s3, bucket, job):
         "prefix": prefix,
         "image": image,
         "video": video,
-        "team": teams[team],
         "teams": {key: teams[key] for key in supported_ids},
         "sceneMetadata": [{"id": s["id"], "name": labels[s["id"]], "durationSeconds": s["durationSeconds"]} for s in video["scenes"]],
     }
+
+def load_job_release(s3, bucket, job):
+    """Existing jobs resolve their pinned version, never the active catalogue."""
+    sport, scenario, version, team = (job.get(k) for k in ("sportId", "scenarioId", "scenarioVersion", "team"))
+    prefix = release_prefix(sport, scenario, version)
+    team = identifier(team)
+    if "scenarioAssetPrefix" in job and job["scenarioAssetPrefix"] != prefix:
+        raise CatalogueError("Scenario asset path mismatch")
+    release = load_scenario_release(s3, bucket, sport, scenario, version)
+    if team not in release["teams"]:
+        raise CatalogueError("Unsupported team for scenario")
+    return {**release, "team": release["teams"][team]}
+
+
+def public_catalogue(s3, bucket):
+    """Only public enabled selections, no prompts, asset keys or credentials."""
+    sports, scenarios = [], []
+    for sport in active_catalogue(s3, bucket)["sports"]:
+        if not sport["enabled"]:
+            continue
+        available = []
+        for scenario in sport["scenarios"]:
+            if not scenario["enabled"]:
+                continue
+            release = load_scenario_release(s3, bucket, sport["id"], scenario["id"], scenario["activeVersion"])
+            teams = [{"id": t["id"], "name": t["name"]} for t in release["teams"].values() if t["enabled"]]
+            if not teams:
+                continue
+            available.append({
+                "sportId": sport["id"], "id": scenario["id"], "name": scenario["name"],
+                "version": scenario["activeVersion"], "sceneCount": len(SCENE_IDS),
+                "sceneMetadata": release["sceneMetadata"], "teams": teams,
+                "imageGenerationEnabled": all(s.get("enabled") is True for s in release["image"]["scenes"]),
+                "parallelScenes": True,
+            })
+        if available:
+            sports.append({"id": sport["id"], "name": sport["name"]})
+            scenarios.extend(available)
+    return {"sports": sports, "scenarios": scenarios}
