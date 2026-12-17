@@ -58,7 +58,10 @@ Resources:
               - Sid: ReadPrivateVersionedPrompts
                 Effect: Allow
                 Action: s3:GetObject
-                Resource: !Sub 'arn:${AWS::Partition}:s3:::${ScenarioAssetBucketName}/scenarios/afl-grand-final-winning-kick/v1/*'
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:s3:::${ScenarioAssetBucketName}/sports/*/teams/*.json'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${ScenarioAssetBucketName}/sports/*/scenarios/*/config.json'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${ScenarioAssetBucketName}/sports/*/scenarios/*/video/*'
               - Sid: JobState
                 Effect: Allow
                 Action: [dynamodb:GetItem, dynamodb:UpdateItem]

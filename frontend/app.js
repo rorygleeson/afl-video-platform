@@ -30,6 +30,76 @@ const input = document.getElementById('selfie');
   let restoreInFlight = false;
   let latestJobProgress = null;
   let restoredSelfieJobId = null;
+  let catalogue = null;
+  let sceneMetadata = [];
+  const sportField = document.getElementById('sport');
+  const scenarioField = document.getElementById('scenario');
+  const teamField = document.getElementById('team');
+  const loadCatalogueButton = document.getElementById('loadCatalogue');
+
+  function setOptions(field, rows, preferred) {
+    field.replaceChildren(...rows.map(row => {
+      const option = document.createElement('option');
+      option.value = row.id;
+      option.textContent = row.name;
+      return option;
+    }));
+    field.value = rows.some(row => row.id === preferred) ? preferred : (rows[0]?.id || '');
+  }
+  function setSceneMetadata(metadata) {
+    sceneMetadata = Array.isArray(metadata) ? metadata : [];
+    for (const n of [1,2,3]) {
+      const scene = sceneMetadata.find(item => item.id === 'scene' + n);
+      const title = 'Scene ' + n + (scene ? ' — ' + scene.name + ' · ' + scene.durationSeconds + ' seconds' : '');
+      document.getElementById('videoSceneHeading' + n).textContent = title;
+    }
+  }
+  function selectedScenario() {
+    return catalogue?.scenarios.find(row => row.sportId === sportField.value && row.id === scenarioField.value);
+  }
+  function populateTeams(preferred) {
+    const row = selectedScenario();
+    setOptions(teamField, row?.teams || [], preferred);
+    setSceneMetadata(row?.sceneMetadata);
+  }
+  function populateScenarios(preferred, preferredTeam) {
+    setOptions(scenarioField, catalogue?.scenarios.filter(row => row.sportId === sportField.value) || [], preferred);
+    populateTeams(preferredTeam);
+  }
+  function applyCatalogue(payload) {
+    if (!Array.isArray(payload.sports) || !Array.isArray(payload.scenarios))
+      throw new Error('Invalid scenario catalogue response.');
+    catalogue = {sports:payload.sports, scenarios:payload.scenarios.filter(row => row.imageGenerationEnabled === true)};
+    const previous = {sport:sportField.value, scenario:scenarioField.value, team:teamField.value};
+    setOptions(sportField, catalogue.sports.filter(row => catalogue.scenarios.some(s => s.sportId === row.id)), previous.sport);
+    populateScenarios(previous.scenario, previous.team);
+    for (const field of [sportField,scenarioField,teamField]) field.disabled = !field.value;
+  }
+  async function loadCatalogue() {
+    if (currentJobId || uploadInProgress || restoreInFlight || savedJobId() || loadCatalogueButton.disabled) return;
+    const key = document.getElementById('key').value.trim();
+    if (!key || !apiBaseUrl) return;
+    loadCatalogueButton.disabled = true;
+    apiConnectionStatus.textContent = 'Loading available sports…';
+    try {
+      const payload = await api('/scenarios');
+      if (key !== document.getElementById('key').value.trim() || currentJobId || uploadInProgress) return;
+      applyCatalogue(payload);
+      apiConnectionStatus.textContent = sportField.value ? 'API connected.' : 'No scenarios are currently available.';
+    } catch (error) {
+      if (key === document.getElementById('key').value.trim()) {
+        catalogue = null;
+        for (const field of [sportField,scenarioField,teamField]) {
+          setOptions(field, [], '');
+          field.disabled = true;
+        }
+        apiConnectionStatus.textContent = 'Catalogue unavailable: ' + error.message;
+      }
+    } finally {
+      loadCatalogueButton.disabled = !!currentJobId || uploadInProgress;
+    }
+  }
+  loadCatalogueButton.addEventListener('click', () => void loadCatalogue());
   const selfieUploadLabel = document.getElementById('selfieLabel');
   const savedSelfieNote = document.getElementById('savedSelfieNote');
   // Terminal decisions and reason are authoritative AWS job fields, never
@@ -140,7 +210,7 @@ const input = document.getElementById('selfie');
       document.getElementById('key').value.trim()); } catch { /* disabled storage */ }
   }
   function lockJobFields(locked) {
-    for (const id of ['scenario','team','firstName','lastName','personalMessage','selfie']) {
+    for (const id of ['sport','scenario','team','firstName','lastName','personalMessage','selfie','loadCatalogue']) {
       document.getElementById(id).disabled = locked;
     }
     removeSelfie.disabled = locked;
@@ -153,8 +223,12 @@ const input = document.getElementById('selfie');
     showFinalOnlyView(latestJobProgress?.finalVideoReady === true);
     rememberJob(id);
     lockJobFields(true);
-    if (job.scenarioId) document.getElementById('scenario').value = job.scenarioId;
-    if (job.team) document.getElementById('team').value = job.team;
+    // Pinned jobs remain visible even when their release is no longer active.
+    const row = catalogue?.scenarios.find(s => s.sportId === job.sportId && s.id === job.scenarioId);
+    if (job.sportId) setOptions(sportField, [{id:job.sportId,name:job.sportId}], job.sportId);
+    if (job.scenarioId) setOptions(scenarioField, [{id:job.scenarioId,name:row?.name || job.scenarioId}], job.scenarioId);
+    if (job.team) setOptions(teamField, [{id:job.team,name:row?.teams.find(t => t.id === job.team)?.name || job.team}], job.team);
+    setSceneMetadata(job.sceneMetadata);
     if (job.firstName) document.getElementById('firstName').value = job.firstName;
     if (job.lastName) document.getElementById('lastName').value = job.lastName;
     // Restore the committed message from AWS; never persist it in localStorage.
@@ -235,8 +309,8 @@ const input = document.getElementById('selfie');
     // A fresh attempt must not inherit the failed job's personal details.
     document.getElementById('firstName').value = '';
     document.getElementById('lastName').value = '';
-    document.getElementById('team').selectedIndex = 0;
-    document.getElementById('scenario').selectedIndex = 0;
+    if (catalogue) applyCatalogue(catalogue);
+    else void loadCatalogue();
     document.getElementById('personalMessage').value = '';
     document.getElementById('personalMessageCount').textContent = '0';
     newJobButton.hidden = true;
@@ -323,7 +397,6 @@ const input = document.getElementById('selfie');
   }
   let preflightCheckedJobId = null;
   // Generation and stitching progression are owned by AWS, not browser polling.
-  const SCENE_LABELS = ['Run-up', 'Winning kick', 'Celebration'];
   let activeScenePreview = null;
   // Historical successful run averages measured in DynamoDB (seconds).
   // Submission-start-to-S3-complete, measured separately for each scene.
@@ -1069,7 +1142,14 @@ const input = document.getElementById('selfie');
   }
 
   document.getElementById('team').addEventListener('change', invalidateJobSelection);
-  document.getElementById('scenario').addEventListener('change', invalidateJobSelection);
+  sportField.addEventListener('change', () => {
+    invalidateJobSelection();
+    populateScenarios();
+  });
+  scenarioField.addEventListener('change', () => {
+    invalidateJobSelection();
+    populateTeams();
+  });
   document.getElementById('firstName').addEventListener('input', invalidateJobSelection);
   document.getElementById('lastName').addEventListener('input', invalidateJobSelection);
   document.getElementById('personalMessage').addEventListener('input', () => {
@@ -1183,19 +1263,22 @@ const input = document.getElementById('selfie');
     return 'Failed during: ' + phase + '\n' + detail;
   }
 
-  // No test button is needed: validate access automatically on each upload,
-  // before making any changes to an existing job or uploading the selfie.
+  // Load choices after entering the key; recheck access before every upload.
   document.getElementById('key').addEventListener('input', () => {
-    apiConnectionStatus.textContent = 'API access will be checked when you upload.';
+    apiConnectionStatus.textContent = 'Load sports and scenarios after entering your API key.';
     if (savedJobId() && !currentJobId) void restoreJob();
   });
+  document.getElementById('key').addEventListener('change', () => void loadCatalogue());
+  let rememberedKey = '';
   try {
-    const key = window.sessionStorage.getItem(SESSION_API_KEY);
-    if (key && !document.getElementById('key').value) document.getElementById('key').value = key;
+    rememberedKey = window.sessionStorage.getItem(SESSION_API_KEY);
+    if (rememberedKey && !document.getElementById('key').value) document.getElementById('key').value = rememberedKey;
   } catch { /* Enter the key manually when session storage is unavailable. */ }
   if (savedJobId()) {
     generate.disabled = true;
     void restoreJob();
+  } else if (rememberedKey) {
+    void loadCatalogue();
   }
 
   testApi.addEventListener('click', async () => {
@@ -1275,6 +1358,7 @@ const input = document.getElementById('selfie');
         stopVideoPoll();
       }
       const completed = record.job.completedScenes ?? sceneResults.images.length;
+      if (record.job.sceneMetadata) setSceneMetadata(record.job.sceneMetadata);
       const failed = record.job.failedScenes ?? 0;
       showStatus('Reference images: ' + completed + '/3 completed' +
         (failed ? '; ' + failed + ' failed' : '') + '.');
@@ -1288,13 +1372,16 @@ const input = document.getElementById('selfie');
           card.id = 'imageCard' + n;
           card.className = 'reference-card';
           const heading = document.createElement('strong');
-          heading.textContent = 'Scene ' + n + ' — ' + SCENE_LABELS[n-1];
+          heading.textContent = 'Scene ' + n + (sceneMetadata.find(s => s.id === id) ? ' — ' + sceneMetadata.find(s => s.id === id).name : '');
           card.appendChild(heading);
           const progress = document.createElement('p');
           progress.id = 'imageState' + n;
           card.appendChild(progress);
           results.appendChild(card);
         }
+        const sceneLabel = sceneMetadata.find(s => s.id === id)?.name;
+        const cardHeading = card.querySelector('strong');
+        if (cardHeading) cardHeading.textContent = 'Scene ' + n + (sceneLabel ? ' — ' + sceneLabel : '');
         const progress = card.querySelector('p');
         const imageStatus = scenes[id]?.status;
         // Only show the retry message while waiting between attempts.
@@ -1458,7 +1545,7 @@ const input = document.getElementById('selfie');
       if (jobId !== currentJobId) return;
       if (result.assembly?.status !== 'COMPLETED' || !result.assembly.url)
         throw new Error('Final MP4 is not ready.');
-      // S3's attachment-signed URL fixes the filename to afl-grand-final.mp4.
+      // The attachment-signed URL fixes the filename on S3.
       // Download through the existing CORS-enabled read URL instead, so the
       // browser can apply a fresh local filename without changing S3 or the API.
       const fileResponse = await fetch(result.assembly.url);
@@ -1477,7 +1564,7 @@ const input = document.getElementById('selfie');
       try {
         const link = document.createElement('a');
         link.href = objectUrl;
-        link.download = 'afl-grand-final-' + stamp + '.mp4';
+        link.download = 'sports-highlight-' + stamp + '.mp4';
         link.style.display = 'none';
         document.body.appendChild(link);
         try {
@@ -1547,7 +1634,7 @@ const input = document.getElementById('selfie');
     }
     uploadInProgress = true;
     generate.disabled = true;
-    const formFields = ['key', 'scenario', 'team', 'firstName', 'lastName', 'selfie', 'personalMessage']
+    const formFields = ['key', 'sport', 'scenario', 'team', 'firstName', 'lastName', 'selfie', 'personalMessage', 'loadCatalogue']
       .map(id => document.getElementById(id));
     for (const field of formFields) field.disabled = true;
     removeSelfie.disabled = true;
@@ -1557,7 +1644,16 @@ const input = document.getElementById('selfie');
       // No S3 upload or paid generation before authentication succeeds.
       setPhase('Connecting to API Gateway');
       apiConnectionStatus.textContent = 'Checking API access…';
-      await api('/scenarios');
+      const chosen = {sport:sportField.value, scenario:scenarioField.value, team:teamField.value};
+      const payload = await api('/scenarios');
+      applyCatalogue(payload);
+      const active = selectedScenario();
+      if (!chosen.sport || !chosen.scenario || !chosen.team ||
+          chosen.sport !== sportField.value || chosen.scenario !== scenarioField.value ||
+          chosen.team !== teamField.value || !active) {
+        throw new Error('Select an available sport, scenario and team before uploading.');
+      }
+      for (const field of [sportField, scenarioField, teamField]) field.disabled = true;
       apiConnectionStatus.textContent = 'API connected.';
       // Retry ONLY a browser-level network failure during the S3 POST.
       // Each attempt gets a fresh presigned form and uses a new FormData;
@@ -1600,7 +1696,8 @@ const input = document.getElementById('selfie');
         headers: {'Idempotency-Key': crypto.randomUUID()},
         body: JSON.stringify({
           uploadKey: signed.uploadKey,
-          scenarioId: document.getElementById('scenario').value,
+          sportId: sportField.value,
+          scenarioId: scenarioField.value,
           team: document.getElementById('team').value,
           firstName,
           lastName,
@@ -1619,6 +1716,7 @@ const input = document.getElementById('selfie');
       stopPolling();
       resetVideoUi();
       currentJobId = created.job.jobId;
+      if (created.job.sceneMetadata) setSceneMetadata(created.job.sceneMetadata);
       rememberJob(currentJobId);
       rememberSessionKey();
       newJobButton.hidden = true;

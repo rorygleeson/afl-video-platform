@@ -144,7 +144,11 @@ Resources:
               - Sid: ReadVersionedVideoPrompts
                 Effect: Allow
                 Action: s3:GetObject
-                Resource: !Sub 'arn:${AWS::Partition}:s3:::${ScenarioAssetsBucket}/scenarios/afl-grand-final-winning-kick/v1/*'
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:s3:::${ScenarioAssetsBucket}/catalog.json'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${ScenarioAssetsBucket}/sports/*/teams/*.json'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${ScenarioAssetsBucket}/sports/*/scenarios/*/config.json'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${ScenarioAssetsBucket}/sports/*/scenarios/*/video/*'
               - Sid: TestKeylessGoogleAuth
                 Effect: Allow
                 Action: lambda:InvokeFunction
@@ -392,14 +396,17 @@ Resources:
               - Sid: ReadVersionedScenarioMastersAndConfig
                 Effect: Allow
                 Action: s3:GetObject
-                Resource: !Sub 'arn:${AWS::Partition}:s3:::${ScenarioAssetsBucket}/scenarios/afl-grand-final-winning-kick/v1/*'
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:s3:::${ScenarioAssetsBucket}/sports/*/teams/*.json'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${ScenarioAssetsBucket}/sports/*/scenarios/*/config.json'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${ScenarioAssetsBucket}/sports/*/scenarios/*/video/config.json'
               # Refresh the exact team-artwork object permission and permit
               # existence checks to return 404 rather than an opaque S3 403.
-              # The worker only needs this one versioned scenario prefix.
+              # Restrict listing to configured scenario artwork prefixes.
               - Sid: ReadTeamArtworkExplicit
                 Effect: Allow
                 Action: s3:GetObject
-                Resource: !Sub 'arn:${AWS::Partition}:s3:::${ScenarioAssetsBucket}/scenarios/afl-grand-final-winning-kick/v1/teams/*'
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${ScenarioAssetsBucket}/sports/*/scenarios/*/teams/*'
               - Sid: ListScenarioTeamArtworkForPreflight
                 Effect: Allow
                 Action: s3:ListBucket
@@ -407,7 +414,7 @@ Resources:
                 Condition:
                   StringLike:
                     s3:prefix:
-                      - 'scenarios/afl-grand-final-winning-kick/v1/teams/*'
+                      - 'sports/*/scenarios/*/teams/*'
               - Sid: UpdateAndReadJobs
                 Effect: Allow
                 Action: [dynamodb:GetItem, dynamodb:UpdateItem, dynamodb:Scan]
@@ -443,7 +450,6 @@ Resources:
           GOOGLE_WIF_PROVIDER_ID: afl-aws-dev
           GOOGLE_SERVICE_ACCOUNT: afl-video-worker@afl-video-platform.iam.gserviceaccount.com
           GOOGLE_IMAGE_MODEL: gemini-3-pro-image
-          SCENARIO_CONFIG_KEY: scenarios/afl-grand-final-winning-kick/v1/config.json
   ImageWorkerLogs:
     Type: AWS::Logs::LogGroup
     Properties:

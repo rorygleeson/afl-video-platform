@@ -4,32 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#172432">
-  <title>AFL Video Lab — video integration testing</title>
+  <title>Sports Video Lab — video integration testing</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
 <main>
-  <h1>AFL Video Lab</h1>
+  <h1>Sports Video Lab</h1>
   <p>Upload a selfie to create three reference images. Review them before choosing whether to start the paid video sequence.</p>
   <p class="poll-status">Temporary review mode: videos will not start until you press Start Video. Once approved, scenes 1, 2 and 3 run sequentially.</p>
   <label for="key">x-api-key</label>
   <input id="key" type="password" placeholder="Enter API key" autocomplete="off" aria-describedby="apiConnectionStatus">
-  <p id="apiConnectionStatus" class="poll-status" role="status" aria-live="polite">API access is checked automatically before uploading.</p>
+  <p id="apiConnectionStatus" class="poll-status" role="status" aria-live="polite">Enter your API key to load available sports and scenarios.</p>
   <section id="jobInputsSection">
+  <button id="loadCatalogue" type="button" class="quiet-button">Load sports and scenarios</button>
+  <label for="sport">Sport</label>
+  <select id="sport" disabled></select>
   <label for="scenario">Scenario</label>
-  <select id="scenario"><option value="afl-grand-final-winning-kick">AFL Grand Final — Winning Kick</option></select>
+  <select id="scenario" disabled></select>
   <label for="team">Team</label>
-  <select id="team">
-    <option value="carlton">Carlton</option><option value="collingwood">Collingwood</option>
-    <option value="essendon">Essendon</option><option value="geelong">Geelong</option>
-    <option value="richmond">Richmond</option><option value="hawthorn">Hawthorn</option>
-    <option value="western-bulldogs">Western Bulldogs</option><option value="melbourne">Melbourne</option>
-    <option value="st-kilda">St Kilda</option><option value="north-melbourne">North Melbourne</option>
-    <option value="sydney">Sydney</option><option value="brisbane">Brisbane</option>
-    <option value="gold-coast">Gold Coast</option><option value="gws">GWS</option>
-    <option value="adelaide">Adelaide</option><option value="port-adelaide">Port Adelaide</option>
-    <option value="west-coast">West Coast</option><option value="fremantle">Fremantle</option>
-  </select>
+  <select id="team" disabled></select>
   <label for="firstName">First name (required)</label>
   <input id="firstName" type="text" maxlength="40" autocomplete="given-name" placeholder="e.g. Bobby" required>
   <label for="lastName">Surname (required)</label>
@@ -64,7 +57,7 @@
     <h2 id="generationVideosHeading" style="margin-bottom:6px">Video generation</h2>
     <button id="generateAllVideos" type="button" hidden disabled>Start Video — generate all 3 scenes (paid)</button>
     <div class="video-scene" id="videoPanel1">
-      <strong>Scene 1 · Run-up · 4 seconds</strong>
+      <strong id="videoSceneHeading1">Scene 1</strong>
       <button id="scene1Preflight" type="button" hidden aria-hidden="true" tabindex="-1">Recheck readiness</button>
       <p id="scene1PreflightStatus" class="video-state" role="status" aria-live="polite" hidden></p>
       <p id="scene1PaidStatus" class="video-state" role="status">MP4 generation: locked (not charged)</p>
@@ -79,7 +72,7 @@
 
     </div>
     <div class="video-scene" id="videoPanel2" hidden>
-      <strong>Scene 2 — Winning kick · 8 seconds</strong>
+      <strong id="videoSceneHeading2">Scene 2</strong>
       <p id="scene2PaidStatus" class="video-state">MP4 generation: locked (not charged)</p>
       <div id="scene2Progress" class="scene-estimate" hidden aria-label="Estimated video generation progress">
         <div class="scene-estimate-header"><span>Estimated progress</span><span id="scene2Percent">0%</span></div>
@@ -92,7 +85,7 @@
 
     </div>
     <div class="video-scene" id="videoPanel3" hidden>
-      <strong>Scene 3 — Celebration · 5 seconds</strong>
+      <strong id="videoSceneHeading3">Scene 3</strong>
       <p id="scene3PaidStatus" class="video-state">MP4 generation: locked (not charged)</p>
       <div id="scene3Progress" class="scene-estimate" hidden aria-label="Estimated video generation progress">
         <div class="scene-estimate-header"><span>Estimated progress</span><span id="scene3Percent">0%</span></div>

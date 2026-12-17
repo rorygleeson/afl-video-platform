@@ -9,22 +9,39 @@ import os
 import urllib.error
 import urllib.request
 
-import boto3
 
 
 def verify_payload(status, data):
     if status != 200:
         raise ValueError(f"Unexpected API status {status}")
+    sports = data.get("sports")
     scenarios = data.get("scenarios")
-    if not isinstance(scenarios, list) or len(scenarios) != 1:
-        raise ValueError("Expected exactly one scenario")
-    scenario = scenarios[0]
-    if scenario.get("sceneCount") != 3 or not scenario.get("id") or not scenario.get("name"):
-        raise ValueError("Scenario metadata is invalid")
-    return scenario["id"]
+    if not isinstance(sports, list) or not sports or not isinstance(scenarios, list) or not scenarios:
+        raise ValueError("Expected a nonempty sport and scenario catalogue")
+    sport_ids = {sport["id"] for sport in sports if isinstance(sport, dict) and sport.get("id") and sport.get("name")}
+    if len(sport_ids) != len(sports):
+        raise ValueError("Invalid sports")
+    selections = {}
+    for scenario in scenarios:
+        if not isinstance(scenario, dict) or scenario.get("sportId") not in sport_ids or not scenario.get("id") or not scenario.get("name") or not scenario.get("version") or scenario.get("sceneCount") != 3:
+            raise ValueError("Scenario metadata is invalid")
+        scenes = scenario.get("sceneMetadata")
+        if not isinstance(scenes, list) or len(scenes) != 3 or [s.get("id") for s in scenes] != ["scene1","scene2","scene3"]:
+            raise ValueError("Invalid scene metadata")
+        if any(not scene.get("name") or type(scene.get("durationSeconds")) is not int or not 3 <= scene["durationSeconds"] <= 15 for scene in scenes):
+            raise ValueError("Invalid scene timing")
+        teams = scenario.get("teams")
+        if not isinstance(teams, list) or not teams or any(not isinstance(t, dict) or not t.get("id") or not t.get("name") for t in teams) or len({t["id"] for t in teams}) != len(teams):
+            raise ValueError("Invalid scenario teams")
+        key = scenario["sportId"] + "/" + scenario["id"]
+        if key in selections:
+            raise ValueError("Duplicate sport/scenario")
+        selections[key] = len(teams)
+    return selections
 
 
 def main():
+    import boto3
     p = argparse.ArgumentParser()
     p.add_argument("--stack", default="afl-app-dev-backend")
     args = p.parse_args()
@@ -46,8 +63,8 @@ def main():
             data = json.loads(response.read(65536))
     except (urllib.error.URLError, ValueError) as exc:
         raise SystemExit(f"FAIL: API smoke test failed: {type(exc).__name__}") from exc
-    scenario = verify_payload(status, data)
-    print(f"PASS: deployed API /scenarios read-only smoke test; scenario={scenario}")
+    selections = verify_payload(status, data)
+    print(f"PASS: deployed API /scenarios read-only smoke test; scenarios={selections}")
 
 
 if __name__ == "__main__":
