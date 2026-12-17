@@ -1,0 +1,21 @@
+{
+  "backend": {
+    "stack_id": "arn:aws:cloudformation:ap-southeast-2:134387458447:stack/afl-app-dev-backend/e97bd740-da8c-11f1-a7b9-02ffcf7a0279",
+    "template_sha256": "9556ea18fc5d6f833d50e5b1835d7a5a479a0454cb0a954eba119b791403040e",
+    "parameters_sha256": "336c6bd4d46e49701703497a86c4b307b476317e6e3ddc256c8d0147df88c075",
+    "candidate_template_sha256": "c10d9d5830c50efdcc92a483db9294b9052c17ac569cd24aaefe3dc6f7ddf609"
+  },
+  "google": {
+    "stack_id": "arn:aws:cloudformation:ap-southeast-2:134387458447:stack/afl-app-dev-google-video/806ba020-db11-11f1-95d4-06fcc65ba2c5",
+    "template_sha256": "429f6d8a99893d3819bfe7f5d51b2f6aeba954676237abc0191e7f1819596dc8",
+    "parameters_sha256": "65057729db9266acec9ce3569e836b3b176e9794eb89d28862977f5ccaff0a26",
+    "candidate_template_sha256": "bec32dffe6acfe26bca11c59aedad010c004a65d3aeed09aef58ca327be1799e"
+  },
+  "lambda_hashes": {
+    "afl-app-dev-api": "MSV3cHcXK5d7A78N5CJ7F/aCxD8HquVWJ7gv0fcDmVs=",
+    "afl-app-dev-image-worker": "RZa81PffhQZmJzE5puZaU9uzdk1XRXNxckok5sArEWo=",
+    "afl-app-dev-video-worker": "W7uSj3GpA1Lq5G4p8x1YWb4Y999joFZnJe6+BBHexPI=",
+    "afl-app-dev-google-omni-worker": "dffjR1hkpH4NDn6jyhgdlN9vDenbR/dloKiTnEzM44I=",
+    "afl-app-dev-assembly": "bB90/TW03MYfAar0v2lJR0P7bGEnz4zxKQriV8YrtGM="
+  }
+}

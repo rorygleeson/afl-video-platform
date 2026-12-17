@@ -1,0 +1,58 @@
+name: Multi-sport migration (preview only)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/preview-multi-sport-migration.yml'
+      - 'scripts/preview_multi_sport_migration.py'
+      - 'scripts/migration-preview-pins.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: afl-dev-deploy
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MIGRATION_CANDIDATE: e87b986f478e3f39013768daca4b4aa1b93e557b
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e87b986f478e3f39013768daca4b4aa1b93e557b
+          path: migration-candidate
+          persist-credentials: false
+          sparse-checkout: |
+            infrastructure/app
+            src
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Verify pinned candidate and test trusted preview script offline
+        run: |
+          test "$(git -C migration-candidate rev-parse HEAD)" = "$MIGRATION_CANDIDATE"
+          python -m py_compile scripts/preview_multi_sport_migration.py
+          python scripts/test_preview_multi_sport_migration.py
+          python -m pip install --disable-pip-version-check 'boto3>=1.35,<2'
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::134387458447:role/afl-video-github-deploy-role
+          aws-region: ap-southeast-2
+          role-session-name: afl-multi-sport-preview-only
+      - name: Verify live rollback artifacts, prepare exact packages and delete unexecuted change sets
+        run: python -u scripts/preview_multi_sport_migration.py migration-candidate migration-evidence
+      - name: Upload unexecuted change-set evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: migration-preview
+          path: migration-evidence/
+          if-no-files-found: warn
+          retention-days: 30
