@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "sports": [
+    {
+      "id": "afl",
+      "name": "AFL",
+      "enabled": true,
+      "scenarios": [
+        {
+          "id": "grand-final-winning-kick",
+          "name": "Grand Final — Winning Kick",
+          "activeVersion": "v1",
+          "enabled": true
+        }
+      ]
+    }
+  ]
+}

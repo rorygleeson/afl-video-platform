@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG = ROOT / "scenarios/afl-grand-final-winning-kick/v1/config.json"
+CONFIG = ROOT / "sports/afl/scenarios/grand-final-winning-kick/v1/config.json"
 WORKER = ROOT / "src/image_worker/handler.py"
 module = ast.parse(WORKER.read_text(encoding="utf-8"))
 functions = [n for n in module.body if isinstance(n, ast.FunctionDef)

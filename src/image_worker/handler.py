@@ -13,6 +13,7 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
 from boto3.dynamodb.conditions import Attr
+from src.common.scenario_catalog import load_job_release, team_master_key
 
 LOG = logging.getLogger(__name__)
 LOG.setLevel(logging.INFO)
@@ -24,9 +25,7 @@ S3 = boto3.client(
     "s3", region_name=REGION,
     config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
 )
-CONFIG_KEY = os.environ["SCENARIO_CONFIG_KEY"]
 VALID_SCENES = ("scene1", "scene2", "scene3")
-SCENARIO_PREFIX = "scenarios/afl-grand-final-winning-kick/v1/"
 
 
 def job_by_id(job_id):
@@ -46,11 +45,8 @@ def update_job(job_id, expression, values, names=None, condition=None):
     TABLE.update_item(**args)
 
 
-def load_scenario():
-    raw = S3.get_object(Bucket=ASSET_BUCKET, Key=CONFIG_KEY)["Body"].read()
-    config = json.loads(raw)
-    if config.get("scenarioId") != "afl-grand-final-winning-kick" or config.get("version") != "v1":
-        raise RuntimeError("Unexpected scenario configuration")
+def load_scenario(job):
+    config = load_job_release(S3, ASSET_BUCKET, job)["image"]
     scenes = config.get("scenes", [])
     ids = [s.get("id") for s in scenes if s.get("enabled")]
     if ids != list(VALID_SCENES):
@@ -74,23 +70,21 @@ def validate_prompt_config(config):
             raise RuntimeError("Invalid team identity-only scene instructions: " + scene["id"])
 
 
-def team_scene_master_key(team, scene_id):
-    """Use the team-specific masked master for every scene and every team."""
-    if scene_id not in VALID_SCENES:
-        raise RuntimeError("Unsupported scene")
-    filename = scene_id + "-start-masked.png"
-    return SCENARIO_PREFIX + "teams/" + team + "/" + filename
+def team_scene_master_key(job, scene_id):
+    """Use the selected job's immutable team-specific masked master."""
+    return team_master_key(job["sportId"], job["scenarioId"], job["scenarioVersion"], job["team"], scene_id)
 
 
-def team_master_keys(config, team):
+def team_master_keys(config, job):
     """Require a complete set of finished masters for the selected team.
 
     Do not use legacy masters or mix individual scenes across teams. A missing
     image must fail preflight before any billable Nano Banana requests.
     """
-    if team not in config["teamGuernseys"]:
+    team = job["team"]
+    if team not in config["supportedTeams"]:
         raise RuntimeError("Unsupported team")
-    keys = {scene["id"]: team_scene_master_key(team, scene["id"])
+    keys = {scene["id"]: team_scene_master_key(job, scene["id"])
             for scene in config["scenes"]}
     for key in keys.values():
         try:
@@ -111,7 +105,7 @@ def team_master_keys(config, team):
 def build_image_prompt(config, scene, team):
     """Four identity-only prompts are shared by every team and scene."""
     validate_prompt_config(config)
-    if team not in config["teamGuernseys"]:
+    if team not in config["supportedTeams"]:
         raise RuntimeError("Unsupported team")
     return config["identityOnlyPrompt"] + "\n\n" + scene["identityOnlyInstructions"]
 
@@ -120,12 +114,12 @@ def prepare(job_id):
     item = job_by_id(job_id)
     if item["status"] != "AWAITING_IMAGE_PIPELINE":
         raise RuntimeError("Image generation has already been requested")
-    config = load_scenario()
-    if item["team"] not in config["teamGuernseys"]:
+    config = load_scenario(item)
+    if item["team"] not in config["supportedTeams"]:
         raise RuntimeError("Unsupported team")
     S3.head_object(Bucket=UPLOAD_BUCKET, Key=item["uploadKey"])
     # Fail before any billable call if any source asset is missing.
-    masters = team_master_keys(config, item["team"])
+    masters = team_master_keys(config, item)
     for key in masters.values():
         S3.head_object(Bucket=ASSET_BUCKET, Key=key)
     scenes = {scene["id"]: {"status": "PENDING"} for scene in config["scenes"]}

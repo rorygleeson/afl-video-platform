@@ -55,7 +55,7 @@ function setup(options = {}) {
     };
   }
   for (const name of ['selfie', 'selfieLabel', 'savedSelfieNote', 'preview', 'removeSelfie', 'generate', 'testApi', 'refresh',
-                      'generateScene1', 'status', 'pollStatus', 'key', 'apiConnectionStatus', 'team', 'scenario',
+                      'generateScene1', 'status', 'pollStatus', 'key', 'apiConnectionStatus', 'team', 'scenario', 'sport', 'loadCatalogue', 'videoSceneHeading1', 'videoSceneHeading2', 'videoSceneHeading3',
                       'jobIdPanel', 'currentJobIdText', 'copyJobId', 'copyJobStatus',
                       'referenceImagesHeading', 'startNewJob', 'resumeNotice', 'jobProgressSection',
                       'generationVideosHeading', 'jobFailureNotice', 'jobFailureScreen', 'jobInputsSection',
@@ -103,7 +103,8 @@ function setup(options = {}) {
   els.team.value = 'geelong';
   els.firstName.value = 'Alex';
   els.lastName.value = 'Tonelli';
-  els.scenario.value = 'afl-grand-final-winning-kick';
+  els.sport.value = 'afl';
+  els.scenario.value = 'grand-final-winning-kick';
   els.selfie.files = [{name: 'selfie.png', type: 'image/png', size: 1200}];
   els.removeSelfie.hidden = true;
   els.savedSelfieNote.hidden = true;
@@ -158,7 +159,7 @@ function setup(options = {}) {
       if (options.forbidGateway) return {
         ok:false, status:403, async json(){return {message:'Forbidden'};},
       };
-      return {ok:true, status:200, async json(){return {scenarios:['afl-grand-final-winning-kick']};}};
+      return {ok:true, status:200, async json(){return options.catalogue || {sports:[{id:'afl',name:'AFL'}],scenarios:[{sportId:'afl',id:'grand-final-winning-kick',name:'Winning Kick',imageGenerationEnabled:true,teams:[{id:'geelong',name:'Geelong Cats'},{id:'carlton',name:'Carlton Blues'}],sceneMetadata:[{id:'scene1',name:'Run-up',durationSeconds:4},{id:'scene2',name:'Winning kick',durationSeconds:8},{id:'scene3',name:'Celebration',durationSeconds:5}]}]};}};
     }
     if (url.endsWith('/uploads')) return {
       ok: true, async json() { return {
@@ -260,7 +261,7 @@ function setup(options = {}) {
       statusPolls++;
       const status = statusPolls >= 3 ? 'COMPLETED' : 'GENERATING_IMAGES';
       return {ok: true, async json() { return {
-        job: {jobId: 'a'.repeat(32), scenarioId:'afl-grand-final-winning-kick', team:'geelong', firstName:'Alex', lastName:'Tonelli', personalMessage:options.savedMessage ?? '', status, completedScenes: Math.min(statusPolls, 3), failedScenes: 0,
+        job: {jobId: 'a'.repeat(32), sportId:'afl',scenarioId:'grand-final-winning-kick',scenarioVersion:'v1',team:'geelong', firstName:'Alex', lastName:'Tonelli', personalMessage:options.savedMessage ?? '', status, completedScenes: Math.min(statusPolls, 3), failedScenes: 0,
           progress: options.progress || {currentStage:'IMAGES',stageStatus:status==='COMPLETED'?'PROCESSING':'PROCESSING',finalVideoReady:false},
           scenes: {
             scene1: {status: 'COMPLETED'},
@@ -864,12 +865,15 @@ test('per-scene debug shows status and live GET polling does not submit paid req
   assert.equal(h.calls.filter(c => /\/real-videos\/scene[123]$/.test(c.url)).length,0);
 });
 
-test('four requested cosmetic changes keep progress and scene headings consistent', () => {
+test('four requested cosmetic changes keep progress and scene headings consistent', async () => {
   assert.doesNotMatch(html, /Preparing your reference images…|Scene 1 is available below\./);
   assert.match(script, /'Reference images: ' \+ completed \+ '\/3 completed'/);
   assert.doesNotMatch(html, /Preparing your videos…/);
+  const h = setup();
+  await h.els.generate.listeners.click();
+  await h.flush();
   for (const [n, seconds] of [[1, 4], [2, 8], [3, 5]]) {
-    assert.match(html, new RegExp('<strong>Scene ' + n + '[^<]*' + seconds + ' seconds</strong>'));
+    assert.match(h.els['videoSceneHeading' + n].textContent, new RegExp('Scene ' + n + '.*' + seconds + ' seconds'));
   }
   assert.doesNotMatch(html, /Download Scene [123] MP4/);
   assert.doesNotMatch(html, /scene-download/);
@@ -894,7 +898,7 @@ test('final download fetches existing MP4 only and saves a timestamped filename'
   await h.els.downloadFinal.listeners.click();
   await h.flush();
   assert.equal(h.downloads.length, 1);
-  assert.match(h.downloads[0].name, /^afl-grand-final-\d{14}\.mp4$/);
+  assert.match(h.downloads[0].name, /^sports-highlight-\d{14}\.mp4$/);
   assert.equal(h.downloads[0].url, 'blob:test');
   assert.equal(h.calls.filter(c => c.url === 'https://s3.example.com/final.mp4').length, 1);
   assert.equal(h.calls.filter(c => c.url.endsWith('/assembly') && c.opts.method === 'POST').length, 0);
@@ -1832,4 +1836,27 @@ test('review-required fresh-start confirmation can be refused without dropping j
   assert.match(script,/Starting a NEW video does not retry or cancel this job/);
   assert.equal(h.localStorage.getItem('afl-video-active-job-v1'),oldId);
   assert.equal(h.calls.filter(c=>c.opts.method==='POST').length,0);
+});
+
+
+test('catalogue populates sport-specific scenario and team choices without paid calls', async () => {
+  const metadata = [{id:'scene1',name:'Approach',durationSeconds:3},{id:'scene2',name:'Shot',durationSeconds:6},{id:'scene3',name:'Finish',durationSeconds:4}];
+  const h = setup({catalogue:{sports:[{id:'afl',name:'AFL'},{id:'cricket',name:'Cricket'}],scenarios:[
+    {sportId:'afl',id:'grand-final-winning-kick',name:'Winning Kick',imageGenerationEnabled:true,teams:[{id:'geelong',name:'Geelong Cats'}],sceneMetadata:metadata},
+    {sportId:'cricket',id:'winning-six',name:'Winning Six',imageGenerationEnabled:true,teams:[{id:'test-team',name:'Test Team'}],sceneMetadata:metadata}
+  ]}});
+  h.els.loadCatalogue.listeners.click();
+  await h.flush();
+  h.els.sport.value = 'cricket';
+  h.els.sport.listeners.change();
+  assert.equal(h.els.scenario.value, 'winning-six');
+  assert.equal(h.els.team.value, 'test-team');
+  assert.match(h.els.videoSceneHeading2.textContent, /Shot.*6 seconds/);
+  assert.equal(h.calls.filter(c=>c.opts.method==='POST').length, 0);
+  await h.els.generate.listeners.click();
+  const request = h.calls.find(c=>c.url.endsWith('/jobs') && c.opts.method==='POST');
+  const body = JSON.parse(request.opts.body);
+  assert.equal(body.sportId,'cricket');
+  assert.equal(body.scenarioId,'winning-six');
+  assert.equal(body.team,'test-team');
 });

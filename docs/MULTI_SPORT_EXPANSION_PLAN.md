@@ -1,6 +1,6 @@
 # Multi-sport expansion roadmap
 
-**Status:** Planned — implementation not started  
+**Status:** Implementation started on `feature/multi-sport-catalogue` — not deployed  
 **Created:** 17 December 2026  
 **Source audit baseline:** `dde4c6e767b5f2e9dcc39661557ddefef91a249d`  
 **Scope of first release:** Refactor the existing AFL Grand Final Winning Kick only.
@@ -23,14 +23,14 @@ Tick a task only after its acceptance evidence is recorded in this document or l
 
 ### Phase 1 — Design and preparation
 
-- [ ] **MS-01 — Agree architecture and scope.** Review this roadmap; confirm config ownership, API shape, naming, release strategy, three-scene boundary and explicit exclusions. Evidence: recorded decisions and approved design.
+- [x] **MS-01 — Agree architecture and scope.** Review this roadmap; confirm config ownership, API shape, naming, release strategy, three-scene boundary and explicit exclusions. Evidence: recorded decisions and approved design.
 - [ ] **MS-02 — Capture current baseline and backup.** Record Git commit, live stack templates, Lambda ZIP hashes, IAM, S3 object metadata/checksums, original rendered prompts, models, scene durations and existing job/status behaviour; note existing drift. Confirm a recoverable rollback plan and quiesce jobs before cutover.
 - [ ] **MS-03 — Finalise configuration schemas.** Define catalogue, sport/team metadata, scenario release manifest, scene IDs, image and video configuration, enabled states, version pinning, path safety and missing/invalid configuration behaviour. Store schema examples and document ownership.
 
 ### Phase 2 — Configuration and assets
 
 - [ ] **MS-04 — Reorganise existing Winning Kick content.** Move all 54 required masked images and original current image/video config and three prompt files into the new source hierarchy. Preserve bytes; retain historical/obsolete files in history or clearly marked archive, not active publishing. Do not move live S3 assets yet.
-- [ ] **MS-05 — Create catalogue and sport configuration.** Add AFL and Winning Kick as the sole enabled entries; all 18 teams, names, approved uniform descriptions and scene labels. Preserve original rendered prompt output even if a variable name is generalised.
+- [x] **MS-05 — Create catalogue and sport configuration.** Add AFL and Winning Kick as the sole enabled entries; all 18 teams, names, approved uniform descriptions and scene labels. Preserve original rendered prompt output even if a variable name is generalised.
 - [ ] **MS-06 — Implement shared scenario resolver.** Proposed `src/common/scenario_catalog.py`; validated catalogue/ID lookup, job-scoped asset prefix/configuration, immutable release references, team lookup; no extra service. Resolve only server-trusted paths and reject unknown or disabled selections. Version or snapshot all inputs needed for consistent retries, including team metadata.
 - [ ] **MS-07 — Generic scenario/asset validator.** Validate schema, three ordered scene IDs, supported models/durations, allowed template variables, required complete team masters, safe path segments, PNG format/size/aspect, prompt render and byte/hash manifest. Never start billable work with incomplete or malformed assets.
 
@@ -64,7 +64,7 @@ Proposed single layout in the existing source repository and existing scenario a
 catalog.json
 sports/
   afl/
-    teams.json
+    teams/v1.json
     scenarios/
       grand-final-winning-kick/
         v1/
@@ -78,7 +78,7 @@ sports/
           video/scene3-video.txt
 ```
 
-Catalogue selects enabled sports/scenarios and active versions. Sport config owns team metadata; scenario config owns supported teams, ordered scene labels and image instructions; video config owns durations, templates and commentary. Exact release references must be pinned per job (MS-03/MS-06 decide how team metadata is versioned). Frontend never supplies a trusted arbitrary S3 key. New releases must not overwrite active immutable release content. No permanent original Winning Kick path fallback.
+Catalogue selects enabled sports/scenarios and active versions. Immutable sport team configuration (`sports/<sport>/teams/<version>.json`) owns team metadata; scenario config owns supported teams, ordered scene labels and image instructions; video config owns durations, templates and commentary. Exact release references must be pinned per job. The scenario release's `teamVersion` pins the immutable sport team metadata. Only new-job selection reads `catalog.json`; retries resolve the stored sport/scenario/version. Never overwrite an existing published version. Frontend never supplies a trusted arbitrary S3 key. New releases must not overwrite active immutable release content. No permanent original Winning Kick path fallback.
 
 ## Source audit notes
 
@@ -124,3 +124,51 @@ Spectacular Mark (already generated 54 candidate references; not imported or ena
 | Date | Task | Evidence / outcome |
 |---|---|---|
 | 17 Dec 2026 | Planning | Static audit baseline `dde4c6e`: 181 current application, infrastructure, scripts, workflow and test files inspected; 54 masked Winning Kick master paths confirmed. No live AWS checks, unit tests, code migration or deployment performed. MS-01 awaits review/sign-off. |
+
+### First implementation checkpoint — 17 Dec 2026
+
+- Branch: `feature/multi-sport-catalogue`, based on `5573b71bc3bdb490b7f279d62aaf9ceeaae5fcac`.
+- MS-01: scope accepted for implementation; retain all existing generation behaviour and only Winning Kick. Use isolated branch until verification.
+- MS-02: source baseline captured, but live AWS baseline and backup are **open** (execution environment has no AWS CLI/configured AWS connection; direct Git HTTPS certificate verification also failed, so GitHub connector is used). No live changes or paid operations.
+- MS-03: initial schema v1 examples and resolver validation added; final schema/publishing validation remains open.
+- MS-04: staged 54 masked masters and 3 video templates under the new hierarchy by reusing their exact Git blob SHAs. Old paths remain temporarily in the branch until integrations/tests are migrated; no permanent runtime fallback.
+- MS-05: initial configuration added: one enabled sport/scenario, 18 existing names/uniform descriptions; original image instructions and video definitions unchanged. Team metadata lives at `sports/afl/teams/v1.json` rather than a mutable `teams.json`; release pins it by version.
+- MS-06: first read-only resolver and six isolated tests implemented; packaging and runtime integration still pending. Offline tests passed (18 teams and 54 derived S3 object paths; invalid or disabled selections, unsafe paths, release mismatch, pinned retries, second sport and scenario fixtures). Not a full regression suite.
+- MS-07: generic offline package validator implemented. It validates configuration and all team-rendered prompts, payment gates, required PNG header/size/aspect/checksum and allowlisted SHA-256 manifest. Full PNG byte validation still pending a complete checkout.
+- MS-16: added original Winning Kick prompt baseline hashes from the existing renderer and configurations. All 54 rendered video prompts/commentaries and 3 image prompt strings matched in the isolated comparison with fixed test names; 10 focused tests pass. Runtime integration and full regression remain open.
+- MS-08 onward (except initial MS-16 tests): open. Do not deploy branch or publish assets.
+
+### Runtime integration checkpoint — 18 Dec 2026
+
+- MS-06: shared resolver now supplies public catalogue metadata and job-pinned configuration to API, image and video implementations. API/image package source map includes explicit Python package files. Google ZIP packaging remains an MS-13 blocker.
+- MS-08: API selection now validates sport/scenario/team from S3; persists scenario version, prefix and scene display metadata; idempotent repeats return original job before resolving active catalogue. Public projection handles DynamoDB decimal durations; no new API routes. Generic video filenames. Frontend migration still required, so do not deploy this intermediate branch.
+- MS-09: prepare and direct image submission resolve the stored release; all three masters must exist. Retry/claim logic remains unchanged; configuration failures now use existing pre-submission diagnostic handling.
+- MS-10: actual video renderer resolves versioned team, uniform, commentary, scene template and duration; paid opt-in retained. Existing Google provider submission code is unchanged.
+- MS-16: ran 39 focused tests locally (catalogue/API contracts, actual runtime renderer and 54 original rendered prompt hashes, image prompt and master routing tests). Two local file-existence/image-directory checks not run without a complete binary checkout; AWS SDK dependency is unavailable locally, so AWS SDK-dependent and full regression suites remain open. No AWS actions/paid requests.
+- MS-08/09/10 implementation is source-tested; keep task boxes open until runtime packaging, frontend integration and broader regression are verified. MS-02, live backup, remains open.
+
+### Frontend and infrastructure source checkpoint — 18 Dec 2026
+
+- MS-11: frontend catalogue loads after API key entry (with explicit reload button), sport filters scenarios and scenario filters teams. Version-pinned restored jobs retain scene labels/durations. Upload preflight rejects stale/unavailable selections before S3 upload. Existing polling, approval and final media logic retained; neutral download filename. All 90 browser tests pass (89 previous tests updated for dynamic headings plus offline multi-sport selection test).
+- MS-12: repository IAM templates now grant access to the catalogue and versioned sport/team/scenario paths in the existing scenario asset bucket; removed fixed image worker config environment key. Both YAML files parse. No new resources. Actual live role/publisher permissions and CloudFormation change sets still need verification before deployment.
+- MS-15/MS-16: generic read-only API smoke contract validates one or more sport/scenario entries and exactly three scenes per release; all three smoke unit tests pass. The complete release, Google ZIP and publisher migration are still open.
+- Total focused local results this checkpoint: 39 Python backend/prompt/asset tests + 90 browser tests + 3 smoke tests = 132 passes. Complete AWS SDK-dependent regression, live S3 byte validation and cutover are not yet verified. Do not merge/deploy before remaining gates.
+
+### Publishing and documentation source checkpoint — 18 Dec 2026
+
+- MS-13: API/image package maps include the shared resolver. Added an offline Google migration ZIP repacker that requires the verified live CodeSha256 and identical repository provider handler, preserves all unrelated entry bytes, and refuses drift. Three isolated tests pass. No live ZIP captured or deployed; guarded migration release integration remains open.
+- MS-14: generic publisher and manual confirmation workflow prepared; validate complete local assets, reject immutable content conflict, conditionally create new objects, verify bytes and update catalogue last. Three isolated mock-S3 tests pass. Live publishing role and conditional-write behavior not exercised; no AWS writes. Main-only manual dispatch replaces automatic publishing after the eventual approved merge.
+- MS-15: validation workflow now runs generic scenario asset checks; existing release guards retained. Need explicit migration change sets including IAM/code/env changes and a tested rollback based on live baseline. Historical narrow release scripts must not be invoked for this migration.
+- MS-20 documentation draft: API contract/OpenAPI, architecture, infrastructure, deployment cross-reference, root/index and onboarding updated; diagrams and final source/deployment evidence still outstanding. Documents clearly distinguish branch source from live behavior.
+- Focused local total: 138 passes (132 earlier plus three package and three publisher tests). Full GitHub CI, actual PNG validation, baseline backup, release scope and live regression remain gates. Do not merge or deploy.
+
+### CI readiness checkpoint — 18 Dec 2026
+
+- Draft PR #118: watchdog regression and documentation contract passed. The Validate infrastructure workflow stopped at secret scanning, before CloudFormation or the full test suite ran. Manual review confirmed the one reported generic-api-key occurrence was ordinary text describing 54 derived S3 object paths. The exact historical finding fingerprint is recorded in `.gitleaksignore`; all other secret scanning remains enabled. Await rerun results before merge or deployment.
+
+### Cross-sport pipeline regression checkpoint — 18 Dec 2026
+
+- Previous PR head `cd0c51d`: GitHub CI passed all 461 Python and 90 frontend tests, infrastructure lint, immutable asset validation, deterministic package checks, secret scan, documentation and watchdog checks. [Infrastructure CI](https://github.com/rorygleeson/afl-video-platform/actions/runs/50151973887).
+- Added `tests/test_multi_sport_pipeline.py`: the real API, image/Google video and assembly worker modules execute against in-memory S3, conditional job updates, named Step Functions and simulated provider/media boundaries. Test-only AFL Spectacular Mark and Cricket Winning Six have distinct teams, scene names, reference bytes, prompts, commentary and durations. Neither is added to the repository's deployed catalogue.
+- Both complete simulated jobs verify catalogue discovery, job creation, image preflight, a rejected 429 image attempt, mid-job catalogue activation of v2 (existing job stays v1, new job selects v2), all three image payloads, sequential video claim/submit/poll, duplicate submission and event rejection, ordered assembly, and final download projection. A third test verifies an incomplete cricket reference set fails before generation. The media binary, provider responses, AWS service semantics and state-machine execution are simulated; actual AWS IAM, real media and provider output remain live acceptance gates.
+- Local result: all three new tests passed, plus 21 related catalogue/API/prompt tests and all 90 frontend tests. Full CI on the new head is pending. MS-16 is source-tested; MS-02, MS-13/MS-15 release integration, MS-18/MS-19 deployment and live acceptance remain open. Do not merge or deploy yet.

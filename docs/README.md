@@ -23,6 +23,7 @@
 ## Planned architectural changes
 
 - [MULTI_SPORT_EXPANSION_PLAN.md](MULTI_SPORT_EXPANSION_PLAN.md) — MS-01–MS-20 implementation tracker for configuration-driven sports/scenarios, migration, regression testing and documentation. **Planned, not deployed.** Winning Kick remains the sole first-release scenario; Spectacular Mark is deferred until acceptance.
+- [SCENARIO_ONBOARDING.md](SCENARIO_ONBOARDING.md) — target developer workflow for approved artwork, configurations, immutable versions, validation and manual catalogue publication (not live until migration sign-off).
 
 ## Current SVG diagrams (no Mermaid)
 

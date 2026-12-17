@@ -12,6 +12,7 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
 from video_prompts import validate_name, render_scene
+from src.common.scenario_catalog import identifier, public_catalogue, select_release
 
 LOG = logging.getLogger(__name__)
 LOG.setLevel(logging.INFO)
@@ -51,13 +52,6 @@ MIME_EXT = {
     "image/jpeg": "jpg",
     "image/png": "png",
     "image/webp": "webp",
-}
-SCENARIO_ID = "afl-grand-final-winning-kick"
-TEAMS = {
-    "adelaide", "brisbane", "carlton", "collingwood", "essendon",
-    "fremantle", "geelong", "gold-coast", "gws", "hawthorn",
-    "melbourne", "north-melbourne", "port-adelaide", "richmond",
-    "st-kilda", "sydney", "west-coast", "western-bulldogs",
 }
 UPLOAD_KEY_RE = re.compile(r"^uploads/[0-9a-f]{32}\.(jpg|png|webp)$")
 IDEMPOTENCY_RE = re.compile(r"^[A-Za-z0-9_-]{12,128}$")
@@ -128,7 +122,12 @@ def get_job(job_id):
 def public_job(item):
     return {
         "jobId": item["jobId"],
+        "sportId": item.get("sportId"),
         "scenarioId": item["scenarioId"],
+        "scenarioVersion": item.get("scenarioVersion"),
+        "sceneMetadata": [{"id": scene["id"], "name": scene["name"],
+                           "durationSeconds": int(scene["durationSeconds"])}
+                          for scene in item.get("sceneMetadata", [])],
         "team": item["team"],
         "firstName": item.get("firstName"),
         "lastName": item.get("lastName"),
@@ -405,17 +404,14 @@ def validate_personal_message(value):
 
 def create_job(event):
     data = body_json(event)
-    scenario_id = data.get("scenarioId")
-    team = data.get("team")
+    sport_id = identifier(data.get("sportId"))
+    scenario_id = identifier(data.get("scenarioId"))
+    team = identifier(data.get("team"))
     first_name = validate_name(data.get("firstName"), "First name")
     last_name = validate_name(data.get("lastName"), "Surname")
     personal_message = validate_personal_message(data.get("personalMessage"))
     upload_key = data.get("uploadKey")
     auto_video_consent = data.get("confirmPaidSequence") is True
-    if scenario_id != SCENARIO_ID:
-        raise ValueError("Unsupported scenario")
-    if not isinstance(team, str) or team not in TEAMS:
-        raise ValueError("Unsupported team")
     if not isinstance(upload_key, str) or not UPLOAD_KEY_RE.fullmatch(upload_key):
         raise ValueError("Invalid selfie upload key")
 
@@ -427,7 +423,7 @@ def create_job(event):
     # Make retries of the same request safe without storing the client's API key.
     fingerprint = hashlib.sha256(
         json.dumps(
-            {"scenarioId": scenario_id, "team": team, "uploadKey": upload_key,
+            {"sportId": sport_id, "scenarioId": scenario_id, "team": team, "uploadKey": upload_key,
              "firstName": first_name, "lastName": last_name,
               "personalMessage": personal_message,
               "confirmPaidSequence": auto_video_consent},
@@ -437,6 +433,19 @@ def create_job(event):
     job_id = hashlib.sha256(
         ("afl-video-job-v1:" + idem).encode()
     ).hexdigest()[:32]
+
+    # A repeated request must return the original pinned job even if the
+    # active catalogue has changed since the first submission.
+    existing = get_job(job_id)
+    if existing:
+        if existing.get("requestFingerprint") == fingerprint:
+            return response(200, {"job": public_job(existing)})
+        return response(409, {"error": "Idempotency-Key has already been used for a different request"})
+    if not SCENARIO_ASSET_BUCKET:
+        return response(503, {"error": "Scenario catalogue not configured"})
+    selection, release = select_release(S3, SCENARIO_ASSET_BUCKET, sport_id, scenario_id, team)
+    if not all(scene.get("enabled") is True for scene in release["image"]["scenes"]):
+        raise ValueError("Scenario image generation disabled")
 
     # Recheck the file at job creation: a signed form alone doesn't prove upload.
     try:
@@ -455,8 +464,8 @@ def create_job(event):
     now = datetime.now(timezone.utc).isoformat()
     item = {
         "jobId": job_id,
-        "scenarioId": scenario_id,
-        "team": team,
+        **selection,
+        "sceneMetadata": release["sceneMetadata"],
         "firstName": first_name,
         "lastName": last_name,
         "personalMessage": personal_message,
@@ -609,7 +618,7 @@ def assembly_public(job):
             "get_object", Params={"Bucket": UPLOAD_BUCKET, "Key": key}, ExpiresIn=300)
         result["downloadUrl"] = S3.generate_presigned_url(
             "get_object", Params={"Bucket": UPLOAD_BUCKET, "Key": key,
-                                  "ResponseContentDisposition": 'attachment; filename="afl-grand-final.mp4"',
+                                  "ResponseContentDisposition": 'attachment; filename="sports-highlight.mp4"',
                                   "ResponseContentType": "video/mp4"}, ExpiresIn=300)
     return result
 
@@ -798,7 +807,7 @@ def video_scene_public(job, scene_id):
             result["downloadUrl"] = S3.generate_presigned_url(
                 "get_object", Params={
                     "Bucket": UPLOAD_BUCKET, "Key": key,
-                    "ResponseContentDisposition": f'attachment; filename="afl-{scene_id}.mp4"',
+                    "ResponseContentDisposition": f'attachment; filename="sports-{scene_id}.mp4"',
                     "ResponseContentType": "video/mp4",
                 }, ExpiresIn=300)
     return result
@@ -1717,15 +1726,9 @@ def lambda_handler(event, context):
         if method == "GET" and path == "/video/paid-google-auth-check":
             return paid_google_connectivity_check()
         if method == "GET" and path == "/scenarios":
-            return response(200, {
-                "scenarios": [{
-                    "id": SCENARIO_ID,
-                    "name": "AFL Grand Final — Winning Kick",
-                    "sceneCount": 3,
-                    "imageGenerationEnabled": True,
-                    "parallelScenes": True,
-                }]
-            })
+            if not SCENARIO_ASSET_BUCKET:
+                return response(503, {"error": "Scenario catalogue not configured"})
+            return response(200, public_catalogue(S3, SCENARIO_ASSET_BUCKET))
         if method == "POST" and path == "/uploads":
             return presign_upload(event)
         if method == "POST" and path == "/jobs":

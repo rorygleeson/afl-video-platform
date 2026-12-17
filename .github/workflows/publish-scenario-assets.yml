@@ -1,20 +1,13 @@
-name: Publish AFL prompts and template images to S3
-# Independent of the legacy 'deploy' branch and application/CloudFormation deployment.
+name: Publish versioned sports scenario assets
+# Manual activation until the guarded multi-sport cutover has been verified.
+# This workflow never deploys application infrastructure or calls AI models.
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/publish-scenario-assets.yml'
-      - 'scenarios/afl-grand-final-winning-kick/v1/config.json'
-      - 'scenarios/afl-grand-final-winning-kick/v1/teams/**/*.png'
-      - 'scenarios/afl-grand-final-winning-kick/v1/scene1-start.png'
-      - 'scenarios/afl-grand-final-winning-kick/v1/scene2-start.png'
-      - 'scenarios/afl-grand-final-winning-kick/v1/scene3-start.png'
-      - 'scenarios/afl-grand-final-winning-kick/v1/video/config.json'
-      - 'scenarios/afl-grand-final-winning-kick/v1/video/scene1-video.txt'
-      - 'scenarios/afl-grand-final-winning-kick/v1/video/scene2-video.txt'
-      - 'scenarios/afl-grand-final-winning-kick/v1/video/scene3-video.txt'
   workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Type PUBLISH_SCENARIOS to activate validated catalogue"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -26,189 +19,22 @@ concurrency:
 
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'PUBLISH_SCENARIOS'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          fetch-depth: 2
-
-      - name: Validate scenario and rendered video prompts BEFORE any AWS write
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          from string import Template
-
-          base = Path("scenarios/afl-grand-final-winning-kick/v1")
-          image_config = json.loads((base / "config.json").read_text())
-          video_config = json.loads((base / "video/config.json").read_text())
-
-          assert image_config["scenarioId"] == "afl-grand-final-winning-kick"
-          assert image_config["version"] == "v1"
-          assert video_config["scenarioId"] == "afl-grand-final-winning-kick"
-          assert video_config["version"] == "v1"
-          assert video_config["model"] == "gemini-omni-1.2-flash"
-          assert video_config["requireExplicitPaidAction"] is True
-          assert video_config["maxPaidScenesPerRequest"] == 1
-          assert len(image_config["teamGuernseys"]) == 18
-          assert 100 <= len(image_config["identityOnlyPrompt"]) <= 8000
-          assert "sharedPrompt" not in image_config
-          assert "promptInstructions" not in str(image_config["scenes"])
-          assert "masterKey" not in str(image_config["scenes"])
-          assert set(image_config["teamGuernseys"]) == set(p.name for p in (base / "teams").iterdir() if p.is_dir())
-
-          image_scenes = image_config["scenes"]
-          video_scenes = video_config["scenes"]
-          assert [x["id"] for x in image_scenes] == ["scene1", "scene2", "scene3"]
-          assert [x["id"] for x in video_scenes] == ["scene1", "scene2", "scene3"]
-          for scene in image_scenes:
-              assert scene["enabled"] is True
-              assert scene["model"] == "gemini-3-pro-image"
-              assert 100 <= len(scene["identityOnlyInstructions"]) <= 5000
-
-          expected_durations = {"scene1": 4, "scene2": 8, "scene3": 5}
-          values = {
-              "firstName": "Test", "lastName": "Player",
-              "fullName": "Test Player", "teamName": "Carlton Blues",
-              "guernsey": "deep navy blue guernsey", "commentary": "Test commentary"
-          }
-          for scene in video_scenes:
-              scene_id = scene["id"]
-              assert scene["template"] == f"{scene_id}-video.txt"
-              assert scene["durationSeconds"] == expected_durations[scene_id]
-              Template(scene["commentaryTemplate"]).substitute(values)
-              rendered = Template((base / "video" / scene["template"]).read_text()).substitute(values)
-              assert 100 <= len(rendered) <= 12000
-              assert "9:16" in rendered
-          assert video_config["requiredVariables"] == ["firstName", "lastName", "fullName", "teamName", "guernsey", "commentary"]
-          print("Validated Google image configuration and three Google video templates.")
-          PY
-
-      - name: Validate optional PNG template images (before AWS writes)
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import struct
-          from pathlib import Path
-
-          base = Path("scenarios/afl-grand-final-winning-kick/v1")
-          for path in sorted((base / "teams").glob("*/scene*-start*.png")):
-              name = str(path.relative_to(base))
-              payload_size = path.stat().st_size
-              assert 100_000 <= payload_size <= 15_000_000, f"{name}: invalid file size"
-              with path.open("rb") as stream:
-                  header = stream.read(24)
-              assert header[:8] == b"\x89PNG\r\n\x1a\n", f"{name}: not a PNG"
-              assert header[12:16] == b"IHDR", f"{name}: invalid PNG header"
-              width, height = struct.unpack(">II", header[16:24])
-              assert width >= 720 and height >= 1280, f"{name}: insufficient resolution"
-              assert abs(width * 16 - height * 9) <= max(width, height) // 50, f"{name}: must be vertical 9:16"
-              print(f"{name}: validated PNG {width}x{height}, {payload_size} bytes")
-          PY
-
-      - name: Assume existing GitHub OIDC deploy role (S3 actions only)
+          python-version: '3.13'
+      - name: Validate complete scenario packages locally
+        run: python scripts/validate_scenario_assets.py > /tmp/scenario-manifest.json
+      - name: Install AWS SDK
+        run: python -m pip install --disable-pip-version-check boto3
+      - name: Assume existing GitHub OIDC scenario publishing role
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::134387458447:role/afl-video-github-deploy-role
           aws-region: ap-southeast-2
           role-session-name: afl-prompt-publisher
-
-      - name: Publish five configs/prompts and any available PNG templates; verify bytes
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Publish to the exact scenario-assets bucket configured on the LIVE
-          # image worker, not a hard-coded bootstrap artifact bucket.
-          bucket="$(aws cloudformation describe-stacks \
-            --stack-name afl-app-dev-backend --region ap-southeast-2 \
-            --query "Stacks[0].Parameters[?ParameterKey=='ScenarioAssetsBucket'].ParameterValue | [0]" \
-            --output text)"
-          [ -n "$bucket" ] && [ "$bucket" != "None" ] || { echo "::error::Live scenario-assets bucket unavailable"; exit 1; }
-          echo "Publishing to live image-worker ScenarioAssetsBucket: $bucket"
-          base="scenarios/afl-grand-final-winning-kick/v1"
-          tmp="$(mktemp -d)"
-          trap 'rm -rf "$tmp"' EXIT
-
-          # On push, publish ONLY the explicitly changed scenario files.
-          # In particular, a model-config migration must never overwrite
-          # working S3 master PNGs or video prompts from unrelated commits.
-          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
-            before="${{ github.event.before }}"
-            case "$before" in
-              ""|0000000000000000000000000000000000000000)
-                echo "::error::Missing prior commit; refusing S3 writes"
-                exit 1 ;;
-            esac
-            git diff --name-only "$before" "$GITHUB_SHA" -- "$base" > "$tmp/changed"
-          fi
-
-          should_publish() {
-            # Always republish the current validated image config: an earlier
-            # failed workflow might have prevented its prior S3 upload.
-            [ "$1" = "config.json" ] ||
-              [ "$1" = "teams/collingwood/scene1-start.png" ] ||
-              [ "$1" = "teams/collingwood/scene2-start.png" ] ||
-              [ "$1" = "teams/collingwood/scene3-start.png" ] ||
-            [ "$1" = "teams/collingwood/scene1-start-masked.png" ] ||
-              [ "$1" = "teams/collingwood/scene2-start-masked.png" ] ||
-              [ "$1" = "teams/collingwood/scene3-start-masked.png" ] ||
-              [ "$1" = "teams/carlton/scene2-start-masked.png" ] ||
-              [ "$GITHUB_EVENT_NAME" != "push" ] ||
-              grep -Fxq "$base/$1" "$tmp/changed"
-          }
-
-          upload_and_verify() {
-            local rel="$1"
-            local mime="$2"
-            if ! should_publish "$rel"; then
-              echo "Unchanged: $rel (S3 asset preserved)"
-              return 0
-            fi
-            local src="$base/$rel"
-            local key="$base/$rel"
-            local dest="$tmp/${rel//\//_}"
-            aws s3 cp "$src" "s3://$bucket/$key" --region ap-southeast-2 \
-              --content-type "$mime" --cache-control 'no-store' --only-show-errors
-            aws s3 cp "s3://$bucket/$key" "$dest" --region ap-southeast-2 --only-show-errors
-            cmp --silent "$src" "$dest" || { echo "::error::S3 verification failed for $key"; exit 1; }
-            echo "Verified: $key"
-          }
-
-          upload_and_verify "config.json" "application/json"
-          upload_and_verify "video/config.json" "application/json"
-          for name in scene1 scene2 scene3; do
-            upload_and_verify "video/${name}-video.txt" "text/plain"
-          done
-
-          # The Collingwood masked experimental master was committed before
-          # this workflow supported its filename. Publish and verify it now.
-          # One-time repair: ensure the complete Collingwood set is present in
-          # the live worker bucket. Unrelated teams/images are untouched.
-          for scene in scene1 scene2 scene3; do
-            upload_and_verify "teams/collingwood/${scene}-start.png" "image/png"
-          done
-          upload_and_verify "teams/collingwood/scene1-start-masked.png" "image/png"
-          upload_and_verify "teams/collingwood/scene2-start-masked.png" "image/png"
-          upload_and_verify "teams/collingwood/scene3-start-masked.png" "image/png"
-          # One-time repair: this file had its final name before the masked
-          # team upload rule was introduced.
-          upload_and_verify "teams/carlton/scene2-start-masked.png" "image/png"
-
-          # Publish only changed team master PNGs, preserving already uploaded
-          # artwork in unrelated team folders. Do not upload README placeholders.
-          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
-            while IFS= read -r file; do
-              case "$file" in
-                "$base"/teams/*/scene[123]-start.png|"$base"/teams/*/scene[123]-start-masked.png)
-                  rel="${file#"$base"/}"
-                  if [ -f "$file" ]; then
-                    upload_and_verify "$rel" "image/png"
-                  fi
-                  ;;
-              esac
-            done < "$tmp/changed"
-          fi
-
-          echo "Scenario files published and byte-verified. No application code or infrastructure deployed."
+      - name: Publish and verify immutable assets, then activate catalogue
+        run: python scripts/publish_scenario_assets.py --apply

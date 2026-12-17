@@ -6,7 +6,9 @@ import pathlib
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SCENARIO = ROOT / "scenarios" / "afl-grand-final-winning-kick" / "v1"
+HISTORICAL = ROOT / "scenarios" / "afl-grand-final-winning-kick" / "v1"
+SCENARIO = ROOT / "sports/afl/scenarios/grand-final-winning-kick/v1"
+SELECTION = {"sportId": "afl", "scenarioId": "grand-final-winning-kick", "scenarioVersion": "v1"}
 spec = importlib.util.spec_from_file_location("video_prompts", ROOT / "src" / "api" / "video_prompts.py")
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
@@ -21,7 +23,7 @@ class LocalS3:
 
 class VideoPromptTests(unittest.TestCase):
     def test_prompt_substitutions_for_each_scene(self):
-        job = {"team": "geelong", "firstName": "Alex", "lastName": "Tonelli"}
+        job = {**SELECTION, "team": "geelong", "firstName": "Alex", "lastName": "Tonelli"}
         for scene in ("scene1", "scene2", "scene3"):
             with self.subTest(scene=scene):
                 result = mod.render_scene(LocalS3(), "test-scenario-bucket", job, scene)
@@ -51,7 +53,7 @@ class VideoPromptTests(unittest.TestCase):
                 self.assertTrue(result["prompt"].strip())
 
     def test_scene2_goalposts_are_fixed_architecture_not_generated_objects(self):
-        job = {"team": "geelong", "firstName": "Alex", "lastName": "Tonelli"}
+        job = {**SELECTION, "team": "geelong", "firstName": "Alex", "lastName": "Tonelli"}
         result = mod.render_scene(LocalS3(), "test-scenario-bucket", job, "scene2")
         prompt = result["prompt"]
         self.assertIn("FOUR EXISTING GOALPOSTS — IMMUTABLE BACKGROUND ARCHITECTURE", prompt)
@@ -70,7 +72,7 @@ class VideoPromptTests(unittest.TestCase):
         self.assertEqual(result["commentary"], "He kicks… IT'S A GOAL!")
 
     def test_scene2_never_turns_to_camera_and_ball_flies_high(self):
-        job = {"team": "geelong", "firstName": "Alex", "lastName": "Tonelli"}
+        job = {**SELECTION, "team": "geelong", "firstName": "Alex", "lastName": "Tonelli"}
         prompt = mod.render_scene(LocalS3(), "test-scenario-bucket", job, "scene2")["prompt"]
         self.assertIn("PLAYER ORIENTATION AND IDENTITY — ALWAYS FACING AWAY", prompt)
         self.assertIn("NO TURN TO CAMERA", prompt)
@@ -85,7 +87,7 @@ class VideoPromptTests(unittest.TestCase):
         self.assertIn("WHILE IT IS STILL AIRBORNE", prompt)
 
     def test_scene2_existing_crowd_raises_arms_after_goal_only(self):
-        job = {"team": "geelong", "firstName": "Alex", "lastName": "Tonelli"}
+        job = {**SELECTION, "team": "geelong", "firstName": "Alex", "lastName": "Tonelli"}
         prompt = mod.render_scene(LocalS3(), "test-scenario-bucket", job, "scene2")["prompt"]
         self.assertIn("the EXISTING spectators visible in the stands", prompt)
         self.assertIn("BOTH ARMS HIGH OVERHEAD", prompt)
@@ -98,7 +100,7 @@ class VideoPromptTests(unittest.TestCase):
         self.assertIn("CAMERA — COMPLETELY STATIONARY", prompt)
 
     def test_scene2_ball_reaches_crowd_and_losing_opposition_never_celebrates(self):
-        job = {"team": "collingwood", "firstName": "Test", "lastName": "Player"}
+        job = {**SELECTION, "team": "collingwood", "firstName": "Test", "lastName": "Player"}
         prompt = mod.render_scene(LocalS3(), "test-scenario-bucket", job, "scene2")["prompt"]
         for requirement in ("LOSING OPPOSITION", "Opposition players NEVER raise arms",
                             "ONLY on-field player allowed to celebrate",
@@ -110,7 +112,7 @@ class VideoPromptTests(unittest.TestCase):
         self.assertNotIn("opposition black-and-red sash kits", prompt)
 
     def test_scene3_neutral_selfie_identity_then_small_smile(self):
-        job = {"team": "geelong", "firstName": "Alex", "lastName": "Tonelli"}
+        job = {**SELECTION, "team": "geelong", "firstName": "Alex", "lastName": "Tonelli"}
         prompt = mod.render_scene(LocalS3(), "test-scenario-bucket", job, "scene3")["prompt"]
         self.assertIn("0.0–0.5s: Hold the SAME neutral", prompt)
         self.assertIn("0.5–1.5s: Animate only a SMALL, gradual natural smile", prompt)
@@ -119,7 +121,7 @@ class VideoPromptTests(unittest.TestCase):
         self.assertEqual(mod.render_scene(LocalS3(), "test-scenario-bucket", job, "scene3")["durationSeconds"], 5)
 
     def test_scene3_every_visible_player_has_matching_uniform(self):
-        job = {"team": "geelong", "firstName": "Alex", "lastName": "Tonelli"}
+        job = {**SELECTION, "team": "geelong", "firstName": "Alex", "lastName": "Tonelli"}
         prompt = mod.render_scene(LocalS3(), "test-scenario-bucket", job, "scene3")["prompt"]
         self.assertIn("KIT — ALL VISIBLE PLAYERS MATCH", prompt)
         self.assertIn("Every other on-field player visible in this scene is his teammate", prompt)
@@ -132,7 +134,7 @@ class VideoPromptTests(unittest.TestCase):
         self.assertEqual(mod.render_scene(LocalS3(), "test-scenario-bucket", job, "scene3")["durationSeconds"], 5)
 
     def test_commentary_is_offscreen_no_player_lip_sync(self):
-        job = {"team": "geelong", "firstName": "Alex", "lastName": "Tonelli"}
+        job = {**SELECTION, "team": "geelong", "firstName": "Alex", "lastName": "Tonelli"}
         for scene in ("scene1", "scene2", "scene3"):
             with self.subTest(scene=scene):
                 prompt = mod.render_scene(LocalS3(), "test-scenario-bucket", job, scene)["prompt"]
@@ -145,14 +147,14 @@ class VideoPromptTests(unittest.TestCase):
         image = json.loads((SCENARIO / "config.json").read_text())
         for scene in ("scene1", "scene2", "scene3"):
             source = (SCENARIO / "video" / f"{scene}-video.txt").read_text()
-            original = (SCENARIO / "video" / f"{scene}-video_old.txt").read_text()
+            original = (HISTORICAL / "video" / f"{scene}-video_old.txt").read_text()
             self.assertIn("AFL Grand Final", original)
             self.assertIn("BRANDING:", source)
             self.assertIn("$teamName", source) if scene == "scene3" else self.assertNotIn("$teamName", source)
             self.assertNotIn("Essendon", source)
         self.assertEqual(image["version"], "v1")
         self.assertEqual(
-            json.loads((SCENARIO / "video" / "config_old.json").read_text())["scenes"][2]["durationSeconds"], 5)
+            json.loads((HISTORICAL / "video" / "config_old.json").read_text())["scenes"][2]["durationSeconds"], 5)
 
     def test_mandatory_name_and_input_validation(self):
         for value in ("", "Bob123", "Bob;", "$fullName", "x" * 41):
@@ -163,7 +165,7 @@ class VideoPromptTests(unittest.TestCase):
             self.assertEqual(mod.validate_name(value, "First name"), value)
         with self.assertRaises(ValueError):
             mod.render_scene(LocalS3(), "test-scenario-bucket",
-                             {"team": "geelong", "firstName": "Alex", "lastName": "Tonelli"},
+                             {**SELECTION, "team": "geelong", "firstName": "Alex", "lastName": "Tonelli"},
                              "scene4")
 
     def test_paid_video_requires_explicit_caller_opt_in(self):
@@ -172,7 +174,7 @@ class VideoPromptTests(unittest.TestCase):
         self.assertNotIn("videoConcurrency", cfg)
         self.assertEqual(cfg["maxPaidScenesPerRequest"], 1)
         self.assertEqual(len(cfg["scenes"]), 3)
-        job = {"team": "geelong", "firstName": "Alex", "lastName": "Tonelli"}
+        job = {**SELECTION, "team": "geelong", "firstName": "Alex", "lastName": "Tonelli"}
         self.assertFalse(mod.render_scene(LocalS3(), "test-scenario-bucket", job, "scene1")["videoGenerationEnabled"])
         self.assertTrue(mod.render_scene(LocalS3(), "test-scenario-bucket", job, "scene1", allow_paid=True)["videoGenerationEnabled"])
 

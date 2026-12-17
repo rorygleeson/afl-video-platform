@@ -31,6 +31,10 @@ The platform runs on **AWS** and integrates with **Google Cloud** for AI video g
 
 [**Architecture overview**](docs/ARCHITECTURE.md) · [**Architecture diagram**](docs/architecture-high-level.svg)
 
+## Multi-sport expansion (in development)
+
+The feature branch introduces a configuration-driven sport, scenario and team selection while retaining the existing three-scene generation pipeline. Winning Kick remains the sole first-release scenario; Spectacular Mark will be added only after live acceptance. See the [expansion roadmap](docs/MULTI_SPORT_EXPANSION_PLAN.md) and [scenario onboarding](docs/SCENARIO_ONBOARDING.md). The feature branch is not yet deployed.
+
 ## Technical documentation
 
 **Start at the [documentation index](docs/README.md)** for authoritative current contracts versus historical release plans.

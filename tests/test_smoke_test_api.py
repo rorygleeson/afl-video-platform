@@ -6,8 +6,12 @@ from smoke_test_api import verify_payload
 
 class ApiSmokeTests(unittest.TestCase):
     def test_valid_scenario(self):
-        self.assertEqual("afl-grand-final", verify_payload(200, {"scenarios": [
-            {"id": "afl-grand-final", "name": "Winning Kick", "sceneCount": 3}]}))
+        sports = [{"id":"afl","name":"AFL"}]
+        scenario = {"sportId":"afl","id":"grand-final-winning-kick","name":"Winning Kick","version":"v1","sceneCount":3,
+                    "sceneMetadata":[{"id":f"scene{n}","name":f"Scene {n}","durationSeconds":4} for n in (1,2,3)],
+                    "teams":[{"id":"carlton","name":"Carlton Blues"}]}
+        self.assertEqual({"afl/grand-final-winning-kick":1}, verify_payload(200, {"sports":sports,"scenarios":[scenario]}))
+        self.assertEqual({"afl/grand-final-winning-kick":1,"afl/other":1}, verify_payload(200, {"sports":sports,"scenarios":[scenario,{**scenario,"id":"other"}]}))
     def test_rejects_wrong_status(self):
         with self.assertRaises(ValueError):
             verify_payload(403, {"scenarios": []})

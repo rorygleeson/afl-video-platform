@@ -1,0 +1,318 @@
+{
+  "sourceCommit": "dde4c6e767b5f2e9dcc39661557ddefef91a249d",
+  "firstName": "Test",
+  "lastName": "Player",
+  "imagePrompts": {
+    "scene1": "20e7fb22d252059021afdc9b43c0f06e08a1a5ea2edf12c87d437934f1231a27",
+    "scene2": "d5a41d42de80512b93226b2b3cdbdbffe0eb4c2f81aba77a184238dd497230a8",
+    "scene3": "d4553bc5d96729d95a669a92d74d4b5d5fcb19404b38ffc1922989ba80d0164c"
+  },
+  "videoPrompts": {
+    "adelaide": {
+      "scene1": {
+        "prompt": "5fe14b7b24f778b613895cada3a8697c8d7ededa4d2f8c6440cfcb40dcc42b60",
+        "commentary": "59b1bbe9c6d8db81206826f9e27b426556679fb1757cce992e7d0d2c2507ff08",
+        "durationSeconds": 4
+      },
+      "scene2": {
+        "prompt": "1176bfdd50c9b621945899ed1245bd6c6980af5888d04e8dfd5934b35ce79ea0",
+        "commentary": "90630002eb63207f62802930b77c249bec58483012a92cf36638c60db1f12fa8",
+        "durationSeconds": 8
+      },
+      "scene3": {
+        "prompt": "a980a51d78aebbfb5740e4afb78b218d562bc489fe9bcb3fab5702f0236ec085",
+        "commentary": "1486e33d829c0d3db394112509309a28e46e1cd1f3474827783f67dd7b5a10ba",
+        "durationSeconds": 5
+      }
+    },
+    "brisbane": {
+      "scene1": {
+        "prompt": "f5239088814b4d2e4cbadaaaaa66140e82e005337cebf89c1bd023cc350986ca",
+        "commentary": "59b1bbe9c6d8db81206826f9e27b426556679fb1757cce992e7d0d2c2507ff08",
+        "durationSeconds": 4
+      },
+      "scene2": {
+        "prompt": "07cf3911126ac326160a7fa4ec57ab90b947e41460b9cb798498f48c481238b2",
+        "commentary": "90630002eb63207f62802930b77c249bec58483012a92cf36638c60db1f12fa8",
+        "durationSeconds": 8
+      },
+      "scene3": {
+        "prompt": "8efbb06c96d61f998ee7f9e2ea62a6442dafa429e5ff4fefdaff589d23a92903",
+        "commentary": "acc68bedaabd3946bcd9b63221911f8d8dd6aef36391e8053419ef800f1b81c2",
+        "durationSeconds": 5
+      }
+    },
+    "carlton": {
+      "scene1": {
+        "prompt": "159965b69642d652a784fba4659abbc0266e92c805dd94f46eaed3c465502a6b",
+        "commentary": "59b1bbe9c6d8db81206826f9e27b426556679fb1757cce992e7d0d2c2507ff08",
+        "durationSeconds": 4
+      },
+      "scene2": {
+        "prompt": "9cf79deb836e6e02ac6cd79f5e9d6b4ca9e7f4db8a7315784fa0e7e1a1449a34",
+        "commentary": "90630002eb63207f62802930b77c249bec58483012a92cf36638c60db1f12fa8",
+        "durationSeconds": 8
+      },
+      "scene3": {
+        "prompt": "e5fb444767aec10a86e55693caef1433a2b6c652ebedb68931de200e0732f918",
+        "commentary": "05bd08dcef3229b1f26a29e5239aae429b219f05f8632995d48cd2c6f537be80",
+        "durationSeconds": 5
+      }
+    },
+    "collingwood": {
+      "scene1": {
+        "prompt": "3ee2f97a68fc4187e8f70a073cb00dd07e1913c43b9f646e368a52f4f9022817",
+        "commentary": "59b1bbe9c6d8db81206826f9e27b426556679fb1757cce992e7d0d2c2507ff08",
+        "durationSeconds": 4
+      },
+      "scene2": {
+        "prompt": "4b667e1fdfd6a98f927e949613fc910d81ba7582d267540bdea7a5e1379c1fed",
+        "commentary": "90630002eb63207f62802930b77c249bec58483012a92cf36638c60db1f12fa8",
+        "durationSeconds": 8
+      },
+      "scene3": {
+        "prompt": "f7ce322f6663a2cd391e51402e3ee550d8173a1a340cb79e807bfa689963d8d3",
+        "commentary": "8553377bce1cdb0d88733d90358358de53e11130b81b67acb19f64f475066680",
+        "durationSeconds": 5
+      }
+    },
+    "essendon": {
+      "scene1": {
+        "prompt": "c436f697224b9aa744f267334db28954490cb52dd92eb6d591eb8520746f1053",
+        "commentary": "59b1bbe9c6d8db81206826f9e27b426556679fb1757cce992e7d0d2c2507ff08",
+        "durationSeconds": 4
+      },
+      "scene2": {
+        "prompt": "cc6cc6753632cd18d679dba50e3e10fa44fded4be6bbf7f118fb803c6ceb606f",
+        "commentary": "90630002eb63207f62802930b77c249bec58483012a92cf36638c60db1f12fa8",
+        "durationSeconds": 8
+      },
+      "scene3": {
+        "prompt": "c1d024dbc9776866822097036d08543fc7cb68114d9ca2e3feabdd7e9a501d75",
+        "commentary": "1886d328adbe2bb7ce94f09a586cec7239c8f3724c7e08e6e301dabf0e69897f",
+        "durationSeconds": 5
+      }
+    },
+    "fremantle": {
+      "scene1": {
+        "prompt": "31de98939e49c7cd6103197a5c1ab01c55b1ec1f653e6d72a72acd2eb7141e6f",
+        "commentary": "59b1bbe9c6d8db81206826f9e27b426556679fb1757cce992e7d0d2c2507ff08",
+        "durationSeconds": 4
+      },
+      "scene2": {
+        "prompt": "13285fa19322047cbde5da29762a8da6661740b8ab0a794b172728a0e52e1279",
+        "commentary": "90630002eb63207f62802930b77c249bec58483012a92cf36638c60db1f12fa8",
+        "durationSeconds": 8
+      },
+      "scene3": {
+        "prompt": "7b94f581245ce9e36627313a4a7dd65f157906d0fbf9b6d5526ad7e3f849e890",
+        "commentary": "44c35090cdf410dc7f1fcc73ed3b8277e45941c71982822bfc7b5dde9e01ad95",
+        "durationSeconds": 5
+      }
+    },
+    "geelong": {
+      "scene1": {
+        "prompt": "a83236b26c137912d973391d971b27ba72e22aba5ae81f03fd0cd7c2b629bdda",
+        "commentary": "59b1bbe9c6d8db81206826f9e27b426556679fb1757cce992e7d0d2c2507ff08",
+        "durationSeconds": 4
+      },
+      "scene2": {
+        "prompt": "4443cf1d181001c46ec5b84fa8ea8fc2f930ad857da39eb37a030ba59be52e48",
+        "commentary": "90630002eb63207f62802930b77c249bec58483012a92cf36638c60db1f12fa8",
+        "durationSeconds": 8
+      },
+      "scene3": {
+        "prompt": "98daf32421ad826406eb781bb01895ffac91d93b229cc1bd84e764559294181a",
+        "commentary": "54d880c5bf6a6406a749cc0897d38ae4e794e1701749ee9785196f42cae53504",
+        "durationSeconds": 5
+      }
+    },
+    "gold-coast": {
+      "scene1": {
+        "prompt": "a65bbb95e8215fca3e2ff7b0be94658aaeb0cc9013b1f0c654cac3021a2118d1",
+        "commentary": "59b1bbe9c6d8db81206826f9e27b426556679fb1757cce992e7d0d2c2507ff08",
+        "durationSeconds": 4
+      },
+      "scene2": {
+        "prompt": "5e77844373d800580ea33286e7a9abafe39a9c39c41cdd441738e06a0ba86265",
+        "commentary": "90630002eb63207f62802930b77c249bec58483012a92cf36638c60db1f12fa8",
+        "durationSeconds": 8
+      },
+      "scene3": {
+        "prompt": "6227d4a158a655cf997fb54aac305dfce3533e05f02f541fee29ef6ea39d8309",
+        "commentary": "3d31e1f613e4a5e0bf6288a27b1be4e570c25d97f425b8a8a6a47db0cfebe8ef",
+        "durationSeconds": 5
+      }
+    },
+    "gws": {
+      "scene1": {
+        "prompt": "156910273a254eac3f2eb5dbb7dd36837b351f0743012d8fb820fb72e41653de",
+        "commentary": "59b1bbe9c6d8db81206826f9e27b426556679fb1757cce992e7d0d2c2507ff08",
+        "durationSeconds": 4
+      },
+      "scene2": {
+        "prompt": "01330b3da3f742950b8c14f869526e406d6b2d09891d9c602d03f36ac24e7a2a",
+        "commentary": "90630002eb63207f62802930b77c249bec58483012a92cf36638c60db1f12fa8",
+        "durationSeconds": 8
+      },
+      "scene3": {
+        "prompt": "3f0fba0356c7287c3579363ee979d47b554b4b9b85cd1fe6a2c04b3a2bbc33b9",
+        "commentary": "7fe921ec93ec723f9948571a26bdb8324aa424b6f7160ffa701a4b7e3b7e2fab",
+        "durationSeconds": 5
+      }
+    },
+    "hawthorn": {
+      "scene1": {
+        "prompt": "e01ea6e0bd2a9ad3816dfe8af3e710f1ee714ba136f999cfeabb010d08437e2d",
+        "commentary": "59b1bbe9c6d8db81206826f9e27b426556679fb1757cce992e7d0d2c2507ff08",
+        "durationSeconds": 4
+      },
+      "scene2": {
+        "prompt": "bc3fe7d12c507a635b4ef8b99172645cb24a6d1c2d452fad7dde0dd87d57827d",
+        "commentary": "90630002eb63207f62802930b77c249bec58483012a92cf36638c60db1f12fa8",
+        "durationSeconds": 8
+      },
+      "scene3": {
+        "prompt": "e0762a4d21e4c983d6774123f11cff6a02888429448def54e0d8de7643661bc8",
+        "commentary": "60f72fb7ddccd477aa59a887ffd8af0b6b8aa27915941db8e4abb7a774b3d132",
+        "durationSeconds": 5
+      }
+    },
+    "melbourne": {
+      "scene1": {
+        "prompt": "e4efcc0e4f91779ccf0869d857503fd8019b78fd92f8de8bf06c4942cfd32aa1",
+        "commentary": "59b1bbe9c6d8db81206826f9e27b426556679fb1757cce992e7d0d2c2507ff08",
+        "durationSeconds": 4
+      },
+      "scene2": {
+        "prompt": "a18e5ca4ba00043bba1a0d6ca76685ce8fa3c0f9fdac513635ed28370f0a9e9c",
+        "commentary": "90630002eb63207f62802930b77c249bec58483012a92cf36638c60db1f12fa8",
+        "durationSeconds": 8
+      },
+      "scene3": {
+        "prompt": "839859c2d5cf689931b80032078b2569d0843604756695b9a896687f22e47e77",
+        "commentary": "77c6db42ba2955bf98888920e71008890609b83bea427aa98b0b181f7a5b7c69",
+        "durationSeconds": 5
+      }
+    },
+    "north-melbourne": {
+      "scene1": {
+        "prompt": "c7de450fb348d89b7e025fdb6af63676b7875dea1d5fbac6ee9b69a0a7f5c41e",
+        "commentary": "59b1bbe9c6d8db81206826f9e27b426556679fb1757cce992e7d0d2c2507ff08",
+        "durationSeconds": 4
+      },
+      "scene2": {
+        "prompt": "0587f8d36b67fe34d8129eb1a2f5669c1b2f964cdfd24ca47968b3c95fcc1e7a",
+        "commentary": "90630002eb63207f62802930b77c249bec58483012a92cf36638c60db1f12fa8",
+        "durationSeconds": 8
+      },
+      "scene3": {
+        "prompt": "515241ba139f66f52640652465d158031244bf03034fdea4d4136dd0a8e6ca37",
+        "commentary": "a0231599067d48929e708fe04df3de0c8ac1877d4dff79576ea21508320e2bf0",
+        "durationSeconds": 5
+      }
+    },
+    "port-adelaide": {
+      "scene1": {
+        "prompt": "698968388a72b20ab6079de0977d934ebcf5093ec91e5121c7458600a3db19dd",
+        "commentary": "59b1bbe9c6d8db81206826f9e27b426556679fb1757cce992e7d0d2c2507ff08",
+        "durationSeconds": 4
+      },
+      "scene2": {
+        "prompt": "698b016e30e0e3d5c5a9feed1cdc8231593f053e0cc7c98f6a11083ce47c4a2a",
+        "commentary": "90630002eb63207f62802930b77c249bec58483012a92cf36638c60db1f12fa8",
+        "durationSeconds": 8
+      },
+      "scene3": {
+        "prompt": "02ebe2196e792a2424fa92c81dc1925e593a5b855c549ed6756be34676d7fd53",
+        "commentary": "67f126b4763c0154d2aee78a7ccc3e7a98678612aef193c8c0b030ba5efdc1b6",
+        "durationSeconds": 5
+      }
+    },
+    "richmond": {
+      "scene1": {
+        "prompt": "d630b1989bbca7e12a1a36754bc6c05da584879e23611d65dc9edaf9b73c88a6",
+        "commentary": "59b1bbe9c6d8db81206826f9e27b426556679fb1757cce992e7d0d2c2507ff08",
+        "durationSeconds": 4
+      },
+      "scene2": {
+        "prompt": "f5d2ce27059a3c30d49e466c95a4957a0110309aa54913ed0cb4f6773d593748",
+        "commentary": "90630002eb63207f62802930b77c249bec58483012a92cf36638c60db1f12fa8",
+        "durationSeconds": 8
+      },
+      "scene3": {
+        "prompt": "7a9f660d686e87924267a7f98fb850cac4d85ee353bdf781d717c2a2a63df50f",
+        "commentary": "e2de0b0eb4f3d40229236003aa086962b20b12f8812a9254a6d8bbb86a78f132",
+        "durationSeconds": 5
+      }
+    },
+    "st-kilda": {
+      "scene1": {
+        "prompt": "e4723978c02b8adfb9b3d4d26fd691c3349b73da1f89f6e68c4661eec2627ffb",
+        "commentary": "59b1bbe9c6d8db81206826f9e27b426556679fb1757cce992e7d0d2c2507ff08",
+        "durationSeconds": 4
+      },
+      "scene2": {
+        "prompt": "3f8f37e0eb2b542f91fd0854fb7becd714484076ea1d6a5090434fbd17480736",
+        "commentary": "90630002eb63207f62802930b77c249bec58483012a92cf36638c60db1f12fa8",
+        "durationSeconds": 8
+      },
+      "scene3": {
+        "prompt": "4e76c79af12a9621bb13fc85c1dc3faf0d7cefe05108e5f7d9932951fad328ce",
+        "commentary": "554de9d0966481ea030eeef0dd1ab4f34bfab2e53abc3b5458615054a345fe76",
+        "durationSeconds": 5
+      }
+    },
+    "sydney": {
+      "scene1": {
+        "prompt": "e28b60bc853d467ca20c69d4e1b38b0038d8fbe23aeb7caacd6658739e923109",
+        "commentary": "59b1bbe9c6d8db81206826f9e27b426556679fb1757cce992e7d0d2c2507ff08",
+        "durationSeconds": 4
+      },
+      "scene2": {
+        "prompt": "0a21c57bd57d9422093b06f816b56e5986e96c84b9334f61f1ba480b3b90a839",
+        "commentary": "90630002eb63207f62802930b77c249bec58483012a92cf36638c60db1f12fa8",
+        "durationSeconds": 8
+      },
+      "scene3": {
+        "prompt": "9b5caf9294fa2165b7be5158000fde99f96f95b8523eeac6fcd93cf316b6211e",
+        "commentary": "e80847c01e04c030a033c17d2fb23dd3c2a66abf072e36d5e14019989e47330c",
+        "durationSeconds": 5
+      }
+    },
+    "west-coast": {
+      "scene1": {
+        "prompt": "4c049346fa11dfaf27cc2725fee8775232ac8d683d288bf2a34a15323e151bdf",
+        "commentary": "59b1bbe9c6d8db81206826f9e27b426556679fb1757cce992e7d0d2c2507ff08",
+        "durationSeconds": 4
+      },
+      "scene2": {
+        "prompt": "9307780e4614af494bdfef95793f2841c2c6d1b337626b2444d25b5991496319",
+        "commentary": "90630002eb63207f62802930b77c249bec58483012a92cf36638c60db1f12fa8",
+        "durationSeconds": 8
+      },
+      "scene3": {
+        "prompt": "d2a7367ac73e181aae4602260c1681f9f269d24a9de6f00c5a743f901a4ea726",
+        "commentary": "40def719d0ee79a8cced5cb499b7dbf3902294974d109995e0b0e07b879c7266",
+        "durationSeconds": 5
+      }
+    },
+    "western-bulldogs": {
+      "scene1": {
+        "prompt": "278db33b53d212fb05884a9ef167a997401ce0b6bfe55534986960866d5d1c0e",
+        "commentary": "59b1bbe9c6d8db81206826f9e27b426556679fb1757cce992e7d0d2c2507ff08",
+        "durationSeconds": 4
+      },
+      "scene2": {
+        "prompt": "aae20e17cf5db57c52bdb53049459f5ce194ce2696b1c12fc5cb07f69782a04b",
+        "commentary": "90630002eb63207f62802930b77c249bec58483012a92cf36638c60db1f12fa8",
+        "durationSeconds": 8
+      },
+      "scene3": {
+        "prompt": "49430c0ba38709b989833ef1c1577d012739c6e2b9d5893c42faa7dcd91645c2",
+        "commentary": "8493984981e58d86f9bbb642db220b27de940162c98c1b6e57cd169902617d7c",
+        "durationSeconds": 5
+      }
+    }
+  }
+}

@@ -62,9 +62,16 @@
                       "items": {
                         "$ref": "#/components/schemas/Scenario"
                       }
+                    },
+                    "sports": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CatalogueEntry"
+                      }
                     }
                   },
                   "required": [
+                    "sports",
                     "scenarios"
                   ],
                   "additionalProperties": false
@@ -225,6 +232,25 @@
           },
           "503": {
             "$ref": "#/components/responses/Error503"
+          },
+          "200": {
+            "description": "Identical idempotent replay; original pinned job",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "job": {
+                      "$ref": "#/components/schemas/Job"
+                    }
+                  },
+                  "required": [
+                    "job"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         },
         "x-aws-lambda-handler": {
@@ -1485,9 +1511,40 @@
           },
           "parallelScenes": {
             "type": "boolean"
+          },
+          "sportId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "sceneMetadata": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SceneMetadata"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogueEntry"
+            }
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "sceneCount",
+          "imageGenerationEnabled",
+          "parallelScenes",
+          "sportId",
+          "version",
+          "sceneMetadata",
+          "teams"
+        ]
       },
       "UploadRequest": {
         "type": "object",
@@ -1558,7 +1615,7 @@
           },
           "scenarioId": {
             "type": "string",
-            "example": "afl-grand-final-winning-kick"
+            "example": "grand-final-winning-kick"
           },
           "team": {
             "type": "string"
@@ -1575,10 +1632,15 @@
           "confirmPaidSequence": {
             "type": "boolean",
             "description": "Generation consent, not payment verification."
+          },
+          "sportId": {
+            "type": "string",
+            "example": "afl"
           }
         },
         "required": [
           "uploadKey",
+          "sportId",
           "scenarioId",
           "team",
           "firstName",
@@ -1604,6 +1666,26 @@
           },
           "progress": {
             "$ref": "#/components/schemas/Progress"
+          },
+          "sportId": {
+            "type": "string"
+          },
+          "scenarioId": {
+            "type": "string"
+          },
+          "scenarioVersion": {
+            "type": "string"
+          },
+          "sceneMetadata": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SceneMetadata"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "team": {
+            "type": "string"
           }
         },
         "additionalProperties": true
@@ -1801,6 +1883,49 @@
             "type": "string"
           }
         },
+        "additionalProperties": false
+      },
+      "CatalogueEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "SceneMetadata": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "scene1",
+              "scene2",
+              "scene3"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 15
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "durationSeconds"
+        ],
         "additionalProperties": false
       }
     },

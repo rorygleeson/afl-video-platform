@@ -34,7 +34,7 @@
 ### Environment variable **names** (values and secrets intentionally excluded)
 
 - **API:** `UPLOAD_BUCKET`, `JOBS_TABLE`, `FRONTEND_ORIGIN`, `IMAGE_STATE_MACHINE_ARN`, `VIDEO_WORKER_ARN`, `GOOGLE_WORKER_ARN`, `GOOGLE_STATE_MACHINE_ARN`, `REAL_VIDEO_MODE`, `ASSEMBLY_STATE_MACHINE_ARN`, `SCENARIO_ASSET_BUCKET`, `VIDEO_STATE_MACHINE_ARN`, `VIDEO_MODE`, `VIDEO_ADMISSION_TABLE` plus runtime `AWS_REGION`.
-- **Image:** `UPLOAD_BUCKET`, `ASSET_BUCKET`, `JOBS_TABLE`, `GOOGLE_PROJECT_ID`, `GOOGLE_PROJECT_NUMBER`, `GOOGLE_WIF_POOL_ID`, `GOOGLE_WIF_PROVIDER_ID`, `GOOGLE_SERVICE_ACCOUNT`, `GOOGLE_IMAGE_MODEL`, `SCENARIO_CONFIG_KEY` plus runtime `AWS_REGION`.
+- **Image (multi-sport branch; not deployed):** `UPLOAD_BUCKET`, `ASSET_BUCKET`, `JOBS_TABLE`, `GOOGLE_PROJECT_ID`, `GOOGLE_PROJECT_NUMBER`, `GOOGLE_WIF_POOL_ID`, `GOOGLE_WIF_PROVIDER_ID`, `GOOGLE_SERVICE_ACCOUNT`, `GOOGLE_IMAGE_MODEL` plus runtime `AWS_REGION`.
 - **Google video:** `PAID_GENERATION_ENABLED`, `GOOGLE_VIDEO_MODEL`, `GOOGLE_VIDEO_OUTPUT_GCS_PREFIX`, `GOOGLE_PROJECT_ID`, `GOOGLE_PROJECT_NUMBER`, `GOOGLE_WIF_POOL_ID`, `GOOGLE_WIF_PROVIDER_ID`, `GOOGLE_SERVICE_ACCOUNT`, `UPLOAD_BUCKET`, `JOBS_TABLE`, `ADMISSION_TABLE`, `SCENARIO_ASSET_BUCKET`.
 - **Assembly:** `UPLOAD_BUCKET`, `JOBS_TABLE`, `FFMPEG_PATH`, `FFPROBE_PATH`.
 - **Legacy auth:** `GOOGLE_PROJECT_NUMBER`, `GOOGLE_WIF_POOL_ID`, `GOOGLE_WIF_PROVIDER_ID`, `GOOGLE_SERVICE_ACCOUNT`, `VIDEO_GENERATION_ENABLED`.
@@ -98,7 +98,7 @@ Source `AWS::DynamoDB::Table` with:
 
 | Field | Writer | Meaning |
 | --- | --- | --- |
-| `jobId`, `scenarioId`, `team`, `firstName`, `lastName`, `uploadKey` | API `create_job` | Job identity/input |
+| `jobId`, `sportId`, `scenarioId`, `scenarioVersion`, `scenarioAssetPrefix`, `sceneMetadata`, `team`, `firstName`, `lastName`, `uploadKey` | API `create_job` | Job identity/input |
 | `requestFingerprint`, `createdAt`, `expiresAt`, `status` | API `create_job` | Idempotent creation, TTL and overall **image** job state |
 | `autoVideoConsent` | API `create_job` | Boolean set from `confirmPaidSequence` at job creation; authorises AWS image-success → Video 1 progression in developer-mode; **not** a verified Stripe entitlement |
 | `scenes.sceneN` | Image worker | `status`, `resultKey`, `errorCode`, `attemptCount`, `retryCount`, `maxRetries`, `firstAttemptAt`, `nextRetryAt`, `generationStartedAt`, `completedAt`, etc. |
@@ -133,7 +133,7 @@ A key property: an absent S3 lifecycle rule in source is **not proof** there are
 
 ### Scenario assets
 
-Versioned scenario configuration/prompt and team master artwork under `scenarios/afl-grand-final-winning-kick/v1/` in the private scenario asset/artifact bucket configured by CloudFormation. Sources locked before image generation; scenario config validates team and scene image model. **Do not change prompts, images or team artwork during documentation audit.**
+**Multi-sport branch source (not deployed):** the existing private scenario asset bucket contains `catalog.json`, `sports/<sport>/teams/<version>.json` and `sports/<sport>/scenarios/<scenario>/<version>/` with image config, video config/prompt text and team masters. API reads the catalogue plus config and prompt paths; image worker reads scoped versioned config and team master paths (with restricted prefix listing), and Google video worker reads versioned configs and video prompts. The fixed image-worker SCENARIO_CONFIG_KEY is removed in source. Existing secret, upload/result, DDB, event and provider IAM permissions are unchanged. The shared resolver is packaged into the three Lambda artifacts. Live IAM/publisher role scope and Google ZIP hash must be checked before migration. Original active Winning Kick objects remain in their existing live location until cutover; new keys are staged only in the branch.
 
 ### Frontend bucket and CDN
 

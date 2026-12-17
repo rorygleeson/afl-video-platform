@@ -6,11 +6,13 @@ import ast
 import json
 import unittest
 from pathlib import Path
+from src.common.scenario_catalog import team_master_key
 
-BASE = Path("scenarios/afl-grand-final-winning-kick/v1")
+BASE = Path("sports/afl/scenarios/grand-final-winning-kick/v1")
 CONFIG = json.loads((BASE / "config.json").read_text())
 SOURCE = Path("src/image_worker/handler.py").read_text()
-PREFIX = "scenarios/afl-grand-final-winning-kick/v1/"
+def selection(team):
+    return {"sportId": "afl", "scenarioId": "grand-final-winning-kick", "scenarioVersion": "v1", "team": team}
 
 
 class MissingObject(Exception):
@@ -39,7 +41,7 @@ def exported_functions():
     def unused():
         pass
     scope = {"S3": None, "ASSET_BUCKET": "test-only",
-             "SCENARIO_PREFIX": PREFIX, "ClientError": MissingObject,
+             "team_master_key": team_master_key, "ClientError": MissingObject,
              "VALID_SCENES": ("scene1", "scene2", "scene3")}
     exec(compile(ast.Module(body=functions, type_ignores=[]), "<test-functions>", "exec"), scope)
     return scope
@@ -51,32 +53,32 @@ class TeamMasterTests(unittest.TestCase):
         self.scope["validate_prompt_config"](CONFIG)
 
     def keys(self, team):
-        return {self.scope["team_scene_master_key"](team, f"scene{i}")
+        return {self.scope["team_scene_master_key"](selection(team), f"scene{i}")
                 for i in (1, 2, 3)}
 
     def test_all_18_team_directories_without_selector_restrictions(self):
-        self.assertEqual(len(CONFIG["teamGuernseys"]), 18)
-        self.assertEqual(set(CONFIG["teamGuernseys"]),
+        self.assertEqual(len(CONFIG["supportedTeams"]), 18)
+        self.assertEqual(set(CONFIG["supportedTeams"]),
                          {p.name for p in (BASE / "teams").iterdir() if p.is_dir()})
 
     def test_collingwood_uses_only_its_three_team_master_pngs(self):
         fake = FakeS3(self.keys("collingwood"))
         self.scope["S3"] = fake
-        result = self.scope["team_master_keys"](CONFIG, "collingwood")
+        result = self.scope["team_master_keys"](CONFIG, selection("collingwood"))
         self.assertEqual(set(result.values()), self.keys("collingwood"))
         self.assertEqual(set(fake.reads), self.keys("collingwood"))
 
     def test_all_54_team_scenes_use_masked_masters(self):
-        for team in CONFIG["teamGuernseys"]:
+        for team in CONFIG["supportedTeams"]:
             for scene in ("scene1", "scene2", "scene3"):
-                path = self.scope["team_scene_master_key"](team, scene)
+                path = self.scope["team_scene_master_key"](selection(team), scene)
                 suffix = f"{scene}-start-masked.png"
                 self.assertTrue(path.endswith("/" + team + "/" + suffix), path)
 
     def test_all_54_masked_masters_exist_at_expected_paths(self):
-        for team in CONFIG["teamGuernseys"]:
+        for team in CONFIG["supportedTeams"]:
             for scene in ("scene1", "scene2", "scene3"):
-                path = self.scope["team_scene_master_key"](team, scene)
+                path = self.scope["team_scene_master_key"](selection(team), scene)
                 self.assertTrue((BASE / "teams" / team / f"{scene}-start-masked.png").is_file(), path)
 
     def test_scene2_mask_is_explicitly_replaced_without_changing_the_kick(self):
@@ -90,18 +92,18 @@ class TeamMasterTests(unittest.TestCase):
         fake = FakeS3(self.keys("collingwood"))
         self.scope["S3"] = fake
         with self.assertRaisesRegex(RuntimeError, "incomplete"):
-            self.scope["team_master_keys"](CONFIG, "geelong")
+            self.scope["team_master_keys"](CONFIG, selection("geelong"))
 
     def test_partial_upload_rejected_before_paid_generation(self):
         fake = FakeS3(set(list(self.keys("collingwood"))[:2]))
         self.scope["S3"] = fake
         with self.assertRaisesRegex(RuntimeError, "incomplete"):
-            self.scope["team_master_keys"](CONFIG, "collingwood")
+            self.scope["team_master_keys"](CONFIG, selection("collingwood"))
 
     def test_all_team_prompts_are_identical_for_same_scene(self):
         for scene in CONFIG["scenes"]:
             prompts = [self.scope["build_image_prompt"](CONFIG, scene, team)
-                       for team in CONFIG["teamGuernseys"]]
+                       for team in CONFIG["supportedTeams"]]
             self.assertEqual(len(set(prompts)), 1)
             text = prompts[0].lower()
             self.assertIn("selfie", text)

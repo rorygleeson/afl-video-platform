@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "sportId": "afl",
+  "version": "v1",
+  "teams": [
+    {
+      "id": "adelaide",
+      "name": "Adelaide Crows",
+      "uniformDescription": "navy blue, red and yellow horizontal bands",
+      "enabled": true
+    },
+    {
+      "id": "brisbane",
+      "name": "Brisbane Lions",
+      "uniformDescription": "maroon with blue and gold panels",
+      "enabled": true
+    },
+    {
+      "id": "carlton",
+      "name": "Carlton Blues",
+      "uniformDescription": "deep navy blue, solid colour, no chest monogram",
+      "enabled": true
+    },
+    {
+      "id": "collingwood",
+      "name": "Collingwood Magpies",
+      "uniformDescription": "strong vertical black and white stripes",
+      "enabled": true
+    },
+    {
+      "id": "essendon",
+      "name": "Essendon Bombers",
+      "uniformDescription": "black with a bold red diagonal sash",
+      "enabled": true
+    },
+    {
+      "id": "fremantle",
+      "name": "Fremantle Dockers",
+      "uniformDescription": "purple and white",
+      "enabled": true
+    },
+    {
+      "id": "geelong",
+      "name": "Geelong Cats",
+      "uniformDescription": "navy blue and white horizontal hoops",
+      "enabled": true
+    },
+    {
+      "id": "gold-coast",
+      "name": "Gold Coast Suns",
+      "uniformDescription": "red and gold",
+      "enabled": true
+    },
+    {
+      "id": "gws",
+      "name": "Greater Western Sydney Giants",
+      "uniformDescription": "orange and charcoal",
+      "enabled": true
+    },
+    {
+      "id": "hawthorn",
+      "name": "Hawthorn Hawks",
+      "uniformDescription": "brown and gold vertical stripes",
+      "enabled": true
+    },
+    {
+      "id": "melbourne",
+      "name": "Melbourne Demons",
+      "uniformDescription": "dark navy blue with a red upper chest yoke",
+      "enabled": true
+    },
+    {
+      "id": "north-melbourne",
+      "name": "North Melbourne Kangaroos",
+      "uniformDescription": "royal blue and white vertical stripes",
+      "enabled": true
+    },
+    {
+      "id": "port-adelaide",
+      "name": "Port Adelaide Power",
+      "uniformDescription": "black, teal and white",
+      "enabled": true
+    },
+    {
+      "id": "richmond",
+      "name": "Richmond Tigers",
+      "uniformDescription": "black with a broad yellow diagonal sash",
+      "enabled": true
+    },
+    {
+      "id": "st-kilda",
+      "name": "St Kilda Saints",
+      "uniformDescription": "black, red and white vertical panels",
+      "enabled": true
+    },
+    {
+      "id": "sydney",
+      "name": "Sydney Swans",
+      "uniformDescription": "white and red",
+      "enabled": true
+    },
+    {
+      "id": "west-coast",
+      "name": "West Coast Eagles",
+      "uniformDescription": "royal blue and gold",
+      "enabled": true
+    },
+    {
+      "id": "western-bulldogs",
+      "name": "Western Bulldogs",
+      "uniformDescription": "royal blue with red and white horizontal chest stripes",
+      "enabled": true
+    }
+  ]
+}
