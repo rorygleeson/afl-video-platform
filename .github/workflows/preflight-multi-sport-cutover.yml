@@ -1,0 +1,61 @@
+name: Multi-sport cutover preflight (read-only)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/preflight-multi-sport-cutover.yml'
+      - 'scripts/prepare_multi_sport_cutover.py'
+      - 'scripts/migration-reviewed-release.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: afl-dev-deploy
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e87b986f478e3f39013768daca4b4aa1b93e557b
+          path: migration-candidate
+          persist-credentials: false
+          sparse-checkout: |
+            infrastructure/app
+            src
+            scripts
+            sports
+            frontend
+            catalog.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Validate exact candidate assets before AWS credentials
+        run: |
+          test "$(git -C migration-candidate rev-parse HEAD)" = "e87b986f478e3f39013768daca4b4aa1b93e557b"
+          python migration-candidate/scripts/validate_scenario_assets.py > /tmp/scenario-manifest.json
+          python -m pip install --disable-pip-version-check 'boto3>=1.35,<2'
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::134387458447:role/afl-video-github-deploy-role
+          aws-region: ap-southeast-2
+          role-session-name: afl-multi-sport-cutover-preflight
+      - name: Verify reviewed release, original masters, proposed content and idle state machines
+        env:
+          MIGRATION_CANDIDATE: e87b986f478e3f39013768daca4b4aa1b93e557b
+        run: python -u scripts/prepare_multi_sport_cutover.py migration-candidate /tmp/scenario-manifest.json cutover-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cutover-preflight
+          path: cutover-evidence/
+          if-no-files-found: warn
+          retention-days: 30

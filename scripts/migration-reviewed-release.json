@@ -1,0 +1,566 @@
+{
+  "candidate": "e87b986f478e3f39013768daca4b4aa1b93e557b",
+  "deploy_permitted": false,
+  "stacks": {
+    "backend": {
+      "original_sha256": "9556ea18fc5d6f833d50e5b1835d7a5a479a0454cb0a954eba119b791403040e",
+      "candidate_sha256": "c10d9d5830c50efdcc92a483db9294b9052c17ac569cd24aaefe3dc6f7ddf609",
+      "rollback_sha256": "044749150af9ee7802c63a0e2e47ac3671db7b8bf11be468843d27194f5fbc3b",
+      "original_parameters": {
+        "VideoStateMachineArn": "arn:aws:states:ap-southeast-2:134387458447:stateMachine:afl-app-dev-video",
+        "ArtifactBucketName": "afl-video-bootstrap-artifactbucket-xiuriidgyft4",
+        "LambdaArtifactKey": "releases/durable-recovery/3125777077172b977b03bf0de4227b17f682c43f07aae55627b82fd1f703995b/api.zip",
+        "PaidVideoEnabled": "true",
+        "PermissionsBoundaryArn": "arn:aws:iam::134387458447:policy/afl-video-app-permissions-boundary",
+        "AssemblyEnabled": "true",
+        "ImageWorkerArtifactKey": "releases/team-master-lookup/4596bcd4f7df850666273139a6e65a53dbb3764d57457371724a24e6c02b116a/image-worker.zip",
+        "VideoWorkerArtifactKey": "video-worker/f344c93b12d7c674167fe212bf2558d9abbce334.zip",
+        "VideoAdmissionTableName": "afl-app-dev-video-admission",
+        "ReplicateSecretName": "afl-app/dev/replicate-api-token",
+        "FrontendOrigin": "https://d9i3mlqvt0ks6.cloudfront.net",
+        "ScenarioAssetsBucket": "afl-video-bootstrap-artifactbucket-xiuriidgyft4"
+      },
+      "proposed_parameters": {
+        "VideoStateMachineArn": "arn:aws:states:ap-southeast-2:134387458447:stateMachine:afl-app-dev-video",
+        "ArtifactBucketName": "afl-video-bootstrap-artifactbucket-xiuriidgyft4",
+        "LambdaArtifactKey": "releases/multi-sport/sha256/00407a75a62b5db9cf780574fe693c4eb304ce75c1a5527e722e9b0537c8817c/api.zip",
+        "PaidVideoEnabled": "true",
+        "PermissionsBoundaryArn": "arn:aws:iam::134387458447:policy/afl-video-app-permissions-boundary",
+        "AssemblyEnabled": "true",
+        "ImageWorkerArtifactKey": "releases/multi-sport/sha256/fd671e0eeb3740923d73e150d6bb654ebe32886c5495c5537f41bfcbb06d371f/image.zip",
+        "VideoWorkerArtifactKey": "video-worker/f344c93b12d7c674167fe212bf2558d9abbce334.zip",
+        "VideoAdmissionTableName": "afl-app-dev-video-admission",
+        "ReplicateSecretName": "afl-app/dev/replicate-api-token",
+        "FrontendOrigin": "https://d9i3mlqvt0ks6.cloudfront.net",
+        "ScenarioAssetsBucket": "afl-video-bootstrap-artifactbucket-xiuriidgyft4"
+      }
+    },
+    "google": {
+      "original_sha256": "429f6d8a99893d3819bfe7f5d51b2f6aeba954676237abc0191e7f1819596dc8",
+      "candidate_sha256": "bec32dffe6acfe26bca11c59aedad010c004a65d3aeed09aef58ca327be1799e",
+      "rollback_sha256": "429f6d8a99893d3819bfe7f5d51b2f6aeba954676237abc0191e7f1819596dc8",
+      "original_parameters": {
+        "ArtifactBucketName": "afl-video-bootstrap-artifactbucket-xiuriidgyft4",
+        "ScenarioAssetBucketName": "afl-video-bootstrap-artifactbucket-xiuriidgyft4",
+        "GoogleVideoGcsOutputPrefix": "",
+        "PaidVideoEnabled": "true",
+        "PermissionsBoundaryArn": "arn:aws:iam::134387458447:policy/afl-video-app-permissions-boundary",
+        "UploadsBucketName": "afl-app-dev-uploads-134387458447-ap-southeast-2",
+        "JobsTableName": "afl-app-dev-jobs",
+        "AdmissionTableName": "afl-app-dev-video-admission",
+        "GoogleWorkerArtifactKey": "releases/google-idempotency/75f7e3475864a47e0d0e7ea3ca181d94df6f0de9db47f765a0a8939c4ccce382/google.zip"
+      },
+      "proposed_parameters": {
+        "ArtifactBucketName": "afl-video-bootstrap-artifactbucket-xiuriidgyft4",
+        "ScenarioAssetBucketName": "afl-video-bootstrap-artifactbucket-xiuriidgyft4",
+        "GoogleVideoGcsOutputPrefix": "",
+        "PaidVideoEnabled": "true",
+        "PermissionsBoundaryArn": "arn:aws:iam::134387458447:policy/afl-video-app-permissions-boundary",
+        "UploadsBucketName": "afl-app-dev-uploads-134387458447-ap-southeast-2",
+        "JobsTableName": "afl-app-dev-jobs",
+        "AdmissionTableName": "afl-app-dev-video-admission",
+        "GoogleWorkerArtifactKey": "releases/multi-sport/sha256/8fc7786fb775cf80d48837ee66cfb1f2ae5f5f684bcb84c855b0682933a4988c/google.zip"
+      }
+    }
+  },
+  "packages": {
+    "api": {
+      "original_key": "releases/durable-recovery/3125777077172b977b03bf0de4227b17f682c43f07aae55627b82fd1f703995b/api.zip",
+      "original_code_sha256": "MSV3cHcXK5d7A78N5CJ7F/aCxD8HquVWJ7gv0fcDmVs=",
+      "proposed_key": "releases/multi-sport/sha256/00407a75a62b5db9cf780574fe693c4eb304ce75c1a5527e722e9b0537c8817c/api.zip",
+      "proposed_code_sha256": "AEB6daYrXbnPeAV0/mk8TrMEznXBpVJ+ci6bBTfIgXw=",
+      "bytes": 25395,
+      "uploaded": false
+    },
+    "image": {
+      "original_key": "releases/team-master-lookup/4596bcd4f7df850666273139a6e65a53dbb3764d57457371724a24e6c02b116a/image-worker.zip",
+      "original_code_sha256": "RZa81PffhQZmJzE5puZaU9uzdk1XRXNxckok5sArEWo=",
+      "proposed_key": "releases/multi-sport/sha256/fd671e0eeb3740923d73e150d6bb654ebe32886c5495c5537f41bfcbb06d371f/image.zip",
+      "proposed_code_sha256": "/WceDus3QJI9c+FQ1rtlTr4yiGxUlcVTf0G/y7BtNx8=",
+      "bytes": 7863082,
+      "uploaded": false
+    },
+    "google": {
+      "original_key": "releases/google-idempotency/75f7e3475864a47e0d0e7ea3ca181d94df6f0de9db47f765a0a8939c4ccce382/google.zip",
+      "original_code_sha256": "dffjR1hkpH4NDn6jyhgdlN9vDenbR/dloKiTnEzM44I=",
+      "proposed_key": "releases/multi-sport/sha256/8fc7786fb775cf80d48837ee66cfb1f2ae5f5f684bcb84c855b0682933a4988c/google.zip",
+      "proposed_code_sha256": "j8d4b7d1z4DUiDfuZs+x8q5fX2hLy4TIVbBoKTOkmIw=",
+      "bytes": 8283211,
+      "uploaded": false
+    }
+  },
+  "previews": {
+    "backend": {
+      "status": "CREATE_COMPLETE",
+      "reason": "",
+      "changes": [
+        {
+          "Type": "Resource",
+          "ResourceChange": {
+            "Action": "Modify",
+            "LogicalResourceId": "ApiLambda",
+            "PhysicalResourceId": "afl-app-dev-api",
+            "ResourceType": "AWS::Lambda::Function",
+            "Replacement": "False",
+            "Scope": [
+              "Properties"
+            ],
+            "Details": [
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "Role",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Dynamic",
+                "ChangeSource": "ResourceAttribute",
+                "CausingEntity": "ApiRole.Arn"
+              },
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "Code",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Static",
+                "ChangeSource": "ParameterReference",
+                "CausingEntity": "LambdaArtifactKey"
+              },
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "Code",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Dynamic",
+                "ChangeSource": "DirectModification"
+              }
+            ]
+          }
+        },
+        {
+          "Type": "Resource",
+          "ResourceChange": {
+            "Action": "Modify",
+            "LogicalResourceId": "ApiRole",
+            "PhysicalResourceId": "afl-app-dev-api-role",
+            "ResourceType": "AWS::IAM::Role",
+            "Replacement": "False",
+            "Scope": [
+              "Properties"
+            ],
+            "Details": [
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "Policies",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Static",
+                "ChangeSource": "DirectModification"
+              }
+            ]
+          }
+        },
+        {
+          "Type": "Resource",
+          "ResourceChange": {
+            "Action": "Modify",
+            "LogicalResourceId": "ImageReconcileInvokePermission",
+            "PhysicalResourceId": "afl-app-dev-backend-ImageReconcileInvokePermission-69epol3uKl19",
+            "ResourceType": "AWS::Lambda::Permission",
+            "Replacement": "Conditional",
+            "Scope": [
+              "Properties"
+            ],
+            "Details": [
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "SourceArn",
+                  "RequiresRecreation": "Always"
+                },
+                "Evaluation": "Dynamic",
+                "ChangeSource": "ResourceAttribute",
+                "CausingEntity": "ImageReconcileSchedule.Arn"
+              }
+            ]
+          }
+        },
+        {
+          "Type": "Resource",
+          "ResourceChange": {
+            "Action": "Modify",
+            "LogicalResourceId": "ImageReconcileSchedule",
+            "PhysicalResourceId": "afl-app-dev-reconcile-images",
+            "ResourceType": "AWS::Events::Rule",
+            "Replacement": "False",
+            "Scope": [
+              "Properties"
+            ],
+            "Details": [
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "Targets",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Dynamic",
+                "ChangeSource": "ResourceAttribute",
+                "CausingEntity": "ImageWorkerLambda.Arn"
+              }
+            ]
+          }
+        },
+        {
+          "Type": "Resource",
+          "ResourceChange": {
+            "Action": "Modify",
+            "LogicalResourceId": "ImageStateMachineRole",
+            "PhysicalResourceId": "afl-app-dev-image-sfn-role",
+            "ResourceType": "AWS::IAM::Role",
+            "Replacement": "False",
+            "Scope": [
+              "Properties"
+            ],
+            "Details": [
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "Policies",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Dynamic",
+                "ChangeSource": "ResourceAttribute",
+                "CausingEntity": "ImageWorkerLambda.Arn"
+              }
+            ]
+          }
+        },
+        {
+          "Type": "Resource",
+          "ResourceChange": {
+            "Action": "Modify",
+            "LogicalResourceId": "ImageStateMachine",
+            "PhysicalResourceId": "arn:aws:states:ap-southeast-2:134387458447:stateMachine:afl-app-dev-scene1-pilot",
+            "ResourceType": "AWS::StepFunctions::StateMachine",
+            "Replacement": "False",
+            "Scope": [
+              "Properties"
+            ],
+            "Details": [
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "DefinitionSubstitutions",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Dynamic",
+                "ChangeSource": "ResourceAttribute",
+                "CausingEntity": "ImageWorkerLambda.Arn"
+              },
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "RoleArn",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Dynamic",
+                "ChangeSource": "ResourceAttribute",
+                "CausingEntity": "ImageStateMachineRole.Arn"
+              }
+            ]
+          }
+        },
+        {
+          "Type": "Resource",
+          "ResourceChange": {
+            "Action": "Modify",
+            "LogicalResourceId": "ImageWorkerLambda",
+            "PhysicalResourceId": "afl-app-dev-image-worker",
+            "ResourceType": "AWS::Lambda::Function",
+            "Replacement": "False",
+            "Scope": [
+              "Properties"
+            ],
+            "Details": [
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "Code",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Static",
+                "ChangeSource": "ParameterReference",
+                "CausingEntity": "ImageWorkerArtifactKey"
+              },
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "Environment",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Static",
+                "ChangeSource": "DirectModification"
+              },
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "Code",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Dynamic",
+                "ChangeSource": "DirectModification"
+              },
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "Role",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Dynamic",
+                "ChangeSource": "ResourceAttribute",
+                "CausingEntity": "ImageWorkerRole.Arn"
+              }
+            ]
+          }
+        },
+        {
+          "Type": "Resource",
+          "ResourceChange": {
+            "Action": "Modify",
+            "LogicalResourceId": "ImageWorkerRole",
+            "PhysicalResourceId": "afl-app-dev-image-worker-role",
+            "ResourceType": "AWS::IAM::Role",
+            "Replacement": "False",
+            "Scope": [
+              "Properties"
+            ],
+            "Details": [
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "Policies",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Static",
+                "ChangeSource": "DirectModification"
+              }
+            ]
+          }
+        },
+        {
+          "Type": "Resource",
+          "ResourceChange": {
+            "Action": "Modify",
+            "LogicalResourceId": "ProxyAny",
+            "PhysicalResourceId": "ue36acwvrc|jbmzuy|ANY",
+            "ResourceType": "AWS::ApiGateway::Method",
+            "Replacement": "False",
+            "Scope": [
+              "Properties"
+            ],
+            "Details": [
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "Integration",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Static",
+                "ChangeSource": "DirectModification"
+              }
+            ]
+          }
+        }
+      ],
+      "issues": [],
+      "live_dependency_checks": {
+        "roles": [
+          "ApiLambda",
+          "ImageWorkerLambda"
+        ],
+        "permissions": [
+          "ImageReconcileInvokePermission"
+        ]
+      },
+      "executed": false
+    },
+    "google": {
+      "status": "CREATE_COMPLETE",
+      "reason": "",
+      "changes": [
+        {
+          "Type": "Resource",
+          "ResourceChange": {
+            "Action": "Modify",
+            "LogicalResourceId": "DeveloperPreflightInvokePermission",
+            "PhysicalResourceId": "afl-app-dev-google-video-DeveloperPreflightInvokePermission-UATbuOIdOv5v",
+            "ResourceType": "AWS::Lambda::Permission",
+            "Replacement": "Conditional",
+            "Scope": [
+              "Properties"
+            ],
+            "Details": [
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "FunctionName",
+                  "RequiresRecreation": "Always"
+                },
+                "Evaluation": "Dynamic",
+                "ChangeSource": "ResourceAttribute",
+                "CausingEntity": "GoogleWorkerLambda.Arn"
+              }
+            ]
+          }
+        },
+        {
+          "Type": "Resource",
+          "ResourceChange": {
+            "Action": "Modify",
+            "LogicalResourceId": "GoogleStateMachineRole",
+            "PhysicalResourceId": "afl-app-dev-google-omni-sfn-role",
+            "ResourceType": "AWS::IAM::Role",
+            "Replacement": "False",
+            "Scope": [
+              "Properties"
+            ],
+            "Details": [
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "Policies",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Dynamic",
+                "ChangeSource": "ResourceAttribute",
+                "CausingEntity": "GoogleWorkerLambda.Arn"
+              }
+            ]
+          }
+        },
+        {
+          "Type": "Resource",
+          "ResourceChange": {
+            "Action": "Modify",
+            "LogicalResourceId": "GoogleStateMachine",
+            "PhysicalResourceId": "arn:aws:states:ap-southeast-2:134387458447:stateMachine:afl-app-dev-google-omni",
+            "ResourceType": "AWS::StepFunctions::StateMachine",
+            "Replacement": "False",
+            "Scope": [
+              "Properties"
+            ],
+            "Details": [
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "DefinitionString",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Dynamic",
+                "ChangeSource": "ResourceAttribute",
+                "CausingEntity": "GoogleWorkerLambda.Arn"
+              },
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "RoleArn",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Dynamic",
+                "ChangeSource": "ResourceAttribute",
+                "CausingEntity": "GoogleStateMachineRole.Arn"
+              }
+            ]
+          }
+        },
+        {
+          "Type": "Resource",
+          "ResourceChange": {
+            "Action": "Modify",
+            "LogicalResourceId": "GoogleWorkerLambda",
+            "PhysicalResourceId": "afl-app-dev-google-omni-worker",
+            "ResourceType": "AWS::Lambda::Function",
+            "Replacement": "False",
+            "Scope": [
+              "Properties"
+            ],
+            "Details": [
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "Code",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Dynamic",
+                "ChangeSource": "DirectModification"
+              },
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "Role",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Dynamic",
+                "ChangeSource": "ResourceAttribute",
+                "CausingEntity": "GoogleWorkerRole.Arn"
+              },
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "Code",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Static",
+                "ChangeSource": "ParameterReference",
+                "CausingEntity": "GoogleWorkerArtifactKey"
+              }
+            ]
+          }
+        },
+        {
+          "Type": "Resource",
+          "ResourceChange": {
+            "Action": "Modify",
+            "LogicalResourceId": "GoogleWorkerRole",
+            "PhysicalResourceId": "afl-app-dev-google-omni-role",
+            "ResourceType": "AWS::IAM::Role",
+            "Replacement": "False",
+            "Scope": [
+              "Properties"
+            ],
+            "Details": [
+              {
+                "Target": {
+                  "Attribute": "Properties",
+                  "Name": "Policies",
+                  "RequiresRecreation": "Never"
+                },
+                "Evaluation": "Static",
+                "ChangeSource": "DirectModification"
+              }
+            ]
+          }
+        }
+      ],
+      "issues": [],
+      "live_dependency_checks": {
+        "roles": [
+          "GoogleWorkerLambda"
+        ],
+        "permissions": [
+          "DeveloperPreflightInvokePermission"
+        ]
+      },
+      "executed": false
+    }
+  },
+  "verdict": "PREVIEW_PASSED_NOT_AUTHORIZED_TO_DEPLOY",
+  "frontend_rollback_sha256": {
+    "index.html": "2eccede70b46c07e06b3e3b77002d8d6438db532fa2d87ec32ea306f2424a882",
+    "app.js": "c3757fde1307fd05426c48ad38dc4f34ec3040b777a17f090b6c0ed90daf7a87",
+    "styles.css": "582cccb2849542ccc4c8db5590988ba21edb9d6af388ce41680a4f019428ae67",
+    "config.js": "7e2e3e25c9af56ccb77f405e469e43790f41d0d60aa3b8dd527ce58127f118de"
+  }
+}
