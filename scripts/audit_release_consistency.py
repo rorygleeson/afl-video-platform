@@ -79,6 +79,63 @@ def compare_archive(data, mapping, root=ROOT):
                 "status": "MATCH" if all(v["status"] == "MATCH" for v in results.values()) and not extras else "REVIEW"}
 
 
+
+def compare_frontend_config(raw, expected):
+    # The generated JS can have a quoted object key (JSON) or a JS identifier.
+    # Match the exact API target without exposing the configuration contents.
+    pattern = r"""(?:["']apiBaseUrl["']|\bapiBaseUrl)\s*[:=]\s*(["'])([^"']+)\1"""
+    found = [value for _, value in re.findall(pattern, raw.decode("utf-8"))]
+    return {"status": "MATCH" if found == [expected] else "DIFFERENT",
+            "live_sha256": sha(raw), "api_target_count": len(found),
+            "expected_target_present": expected in found}
+
+
+def audit_runtime_permissions(iam):
+    # A simulator result is advisory. If not permitted, collect narrower
+    # identity-policy evidence, without claiming effective permissions.
+    try:
+        response = iam.simulate_principal_policy(PolicySourceArn=API_ROLE,
+            ActionNames=REDDRIVE_ACTIONS, ResourceArns=[REDDRIVE_RESOURCE])
+    except Exception as exc:
+        if getattr(exc, "response", {}).get("Error", {}).get("Code") not in ("AccessDenied", "AccessDeniedException"):
+            raise
+    else:
+        decisions = {item["EvalActionName"]: item["EvalDecision"] for item in response["EvaluationResults"]}
+        return {"status": "MATCH" if decisions == dict.fromkeys(REDDRIVE_ACTIONS, "allowed") else "REVIEW",
+                "decisions": decisions, "meaning": "advisory IAM simulator only"}
+    role = API_ROLE.rsplit("/", 1)[1]
+    try:
+        inline = iam.list_role_policies(RoleName=role)
+        attached = iam.list_attached_role_policies(RoleName=role)
+        if inline.get("IsTruncated") or attached.get("IsTruncated"):
+            raise ValueError("Policy inventory truncated")
+        policies = [iam.get_role_policy(RoleName=role, PolicyName=name)["PolicyDocument"] for name in inline["PolicyNames"]]
+        for link in attached["AttachedPolicies"]:
+            arn = link["PolicyArn"]
+            version = iam.get_policy(PolicyArn=arn)["Policy"]["DefaultVersionId"]
+            policies.append(iam.get_policy_version(PolicyArn=arn, VersionId=version)["PolicyVersion"]["Document"])
+        results = {}
+        from fnmatch import fnmatchcase
+        for action in REDDRIVE_ACTIONS:
+            matches = []
+            for doc in policies:
+                statements = doc.get("Statement", [])
+                for stmt in statements if isinstance(statements, list) else [statements]:
+                    actions = stmt.get("Action", [])
+                    resources = stmt.get("Resource", [])
+                    if isinstance(actions, str): actions = [actions]
+                    if isinstance(resources, str): resources = [resources]
+                    if any(fnmatchcase(action.lower(), a.lower()) for a in actions) and any(fnmatchcase(REDDRIVE_RESOURCE, r) for r in resources):
+                        matches.append({"effect": stmt.get("Effect"), "conditional": bool(stmt.get("Condition"))})
+            results[action] = matches
+        return {"status": "UNVERIFIED", "reason": "SimulationDenied", "identity_policy_matches": results,
+                "meaning": "matching identity statements only; effective permission not established"}
+    except Exception as exc:
+        code = getattr(exc, "response", {}).get("Error", {}).get("Code", type(exc).__name__)
+        safe = code if isinstance(code, str) and re.fullmatch(r"[A-Za-z0-9_]{1,80}", code) else "Unknown"
+        return {"status": "UNVERIFIED", "reason": "SimulationDenied", "policy_inspection": safe}
+
+
 def object_bytes(s3, bucket, key, limit):
     result = s3.get_object(Bucket=bucket, Key=key)
     body = result["Body"]
@@ -150,10 +207,7 @@ def audit(session, root=ROOT):
     def frontend_config():
         raw = object_bytes(s3, frontend_bucket(), "config.js", 100_000)
         expected = outputs("backend")["ApiBaseUrl"]
-        # Verify generated configuration references the live API, without logging its contents.
-        pattern = r"""apiBaseUrl\s*:\s*["']([^"']+)["']"""
-        found = re.findall(pattern, raw.decode("utf-8"))
-        return {"status": "MATCH" if found == [expected] else "DIFFERENT", "live_sha256": sha(raw)}
+        return compare_frontend_config(raw, expected)
     report["frontend"]["config.js"] = inspect("frontend config.js", frontend_config)
 
     def assets():
@@ -172,14 +226,7 @@ def audit(session, root=ROOT):
         return checks
     report["scenario_assets"] = inspect("scenario asset inventory", assets)
 
-    def permissions():
-        # Simulation is advisory; no redrive or state-machine API is called.
-        response = iam.simulate_principal_policy(PolicySourceArn=API_ROLE,
-            ActionNames=REDDRIVE_ACTIONS, ResourceArns=[REDDRIVE_RESOURCE])
-        decisions = {item["EvalActionName"]: item["EvalDecision"] for item in response["EvaluationResults"]}
-        return {"status": "MATCH" if decisions == dict.fromkeys(REDDRIVE_ACTIONS, "allowed") else "REVIEW",
-                "decisions": decisions, "meaning": "advisory IAM simulator only"}
-    report["runtime_iam"] = inspect("runtime IAM simulation", permissions)
+    report["runtime_iam"] = inspect("runtime IAM simulation", lambda: audit_runtime_permissions(iam))
     report["inspection_errors"] = problems
     groups = (report["stacks"], report["functions"], report["frontend"], report["scenario_assets"])
     report["verdict"] = "PASS" if (not problems and all(

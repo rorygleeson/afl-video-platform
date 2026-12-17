@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 import zipfile
-from scripts.audit_release_consistency import compare_archive, compare_bytes, object_bytes
+from scripts.audit_release_consistency import compare_archive, compare_bytes, object_bytes, compare_frontend_config
 
 
 class AuditTests(unittest.TestCase):
@@ -38,3 +38,27 @@ class AuditTests(unittest.TestCase):
                 return {"Body": io.BytesIO(b"too large"), "ContentLength": 9}
         with self.assertRaises(ValueError):
             object_bytes(Store(), "fixture", "test", 2)
+
+    def test_generated_config_quoted_and_unquoted_keys(self):
+        url = "https://example.invalid/dev"
+        for raw in (b'window.AFL_CONFIG = {"apiBaseUrl": "https://example.invalid/dev"};',
+                    b"window.AFL_CONFIG = { apiBaseUrl: 'https://example.invalid/dev' };"):
+            self.assertEqual(compare_frontend_config(raw, url)["status"], "MATCH")
+        self.assertEqual(compare_frontend_config(b'{"apiBaseUrl":"https://other.invalid/dev"}', url)["status"], "DIFFERENT")
+
+    def test_iam_policy_fallback_never_claims_effective_permission(self):
+        from scripts.audit_release_consistency import audit_runtime_permissions
+        class Denied(Exception):
+            response = {"Error": {"Code": "AccessDenied"}}
+        class IAM:
+            def simulate_principal_policy(self, **kwargs):
+                raise Denied()
+            def list_role_policies(self, **kwargs):
+                return {"PolicyNames": ["recovery"]}
+            def list_attached_role_policies(self, **kwargs):
+                return {"AttachedPolicies": []}
+            def get_role_policy(self, **kwargs):
+                return {"PolicyDocument": {"Statement": [{"Effect": "Allow", "Action": ["states:RedriveExecution", "states:DescribeStateMachineForExecution"], "Resource": "*"}]}}
+        result = audit_runtime_permissions(IAM())
+        self.assertEqual(result["status"], "UNVERIFIED")
+        self.assertEqual(result["identity_policy_matches"]["states:RedriveExecution"], [{"effect": "Allow", "conditional": False}])
