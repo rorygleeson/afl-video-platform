@@ -9,6 +9,12 @@
 
 > This document describes the **currently implemented source**, not historical plans. Payment and refunds are **not implemented**. Existing references to "paid" mean Google model calls that incur provider cost, **not Stripe authorisation**.
 
+## Multi-sport source design — 18 December 2026 (not deployed)
+
+The feature branch retains the existing AWS topology, image/video models, three ordered scenes, Step Functions, event-driven handoffs and FFmpeg. The API returns a catalogue of enabled sports/scenarios and eligible teams. A job stores the server-selected sportId, scenarioId, immutable scenarioVersion, internal asset prefix and scene display metadata. Image preparation and actual image submission use the pinned version; the video renderer loads the same version's template, team metadata, commentary and duration. The Python resolver is shared source packaged in the API, image and Google video Lambdas, not another service.
+
+`catalog.json` is the only mutable active selection pointer. Each release pins versioned team metadata and its own image and video configs. Existing jobs resolve the pinned release directly, even after catalogue changes. The generic publisher validates all assets and activates the catalogue last. The first-release content is only Winning Kick. See [scenario onboarding](SCENARIO_ONBOARDING.md) and the [migration roadmap](MULTI_SPORT_EXPANSION_PLAN.md); current live topology and deployment remain unverified for this branch.
+
 ## Architecture and flow
 
 ![Current AFL Video AWS architecture](architecture-high-level.svg)
@@ -23,7 +29,7 @@ The diagram is a logical model. After browser upload, job creation and the singl
 
 1. Browser calls `POST /uploads` for regional SigV4 S3 presigned POST. Accepts JPEG/PNG/WebP, 1–10MiB, expires 300s.
 2. Browser sends selfie directly to private S3 `uploads/{uuid}.{ext}`.
-3. Browser calls `POST /jobs` with `uploadKey`, scenario/team/names, `confirmPaidSequence: true`, and `Idempotency-Key`; API HEAD-checks file, validates input, conditionally creates `afl-app-dev-jobs` record with `AWAITING_IMAGE_PIPELINE`, `autoVideoConsent: true` and default seven-day TTL. This is developer-mode permission for Google-cost video calls, **not Stripe payment verification**.
+3. Browser calls `POST /jobs` with `uploadKey`, `sportId`, scenario/team/names, `confirmPaidSequence: true`, and `Idempotency-Key`; API HEAD-checks file, validates input, conditionally creates `afl-app-dev-jobs` record with `AWAITING_IMAGE_PIPELINE`, `autoVideoConsent: true` and default seven-day TTL. This is developer-mode permission for Google-cost video calls, **not Stripe payment verification**.
 4. **Current frontend immediately starts reference images after job creation**. This is a critical requirement to change *later* when Stripe is introduced: no chargeable model calls before verified payment.
 
 ### 2. Reference images

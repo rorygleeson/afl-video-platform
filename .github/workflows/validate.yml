@@ -46,7 +46,8 @@ jobs:
         run: |
           python -m py_compile src/api/handler.py src/api/video_prompts.py src/image_worker/handler.py src/video_worker/handler.py src/google_video_worker/handler.py src/assembly_worker/handler.py scripts/audit_live_aws.py scripts/check_deployment_ownership.py scripts/capture_release_baseline.py scripts/build_release_artifacts.py scripts/validate_change_set.py scripts/plan_release.py scripts/publish_release_artifacts.py scripts/preview_release_change_set.py scripts/prepare_rollback.py scripts/verify_release_health.py scripts/verify_rollback_readiness.py scripts/preview_rollback_change_set.py scripts/authorize_deployment.py scripts/execute_release_change_set.py
           node --check frontend/app.js
-          python -m json.tool scenarios/afl-grand-final-winning-kick/v1/config.json > /dev/null
+          python scripts/validate_scenario_assets.py > /tmp/scenario-manifest.json
+          python -m py_compile src/common/scenario_catalog.py scripts/repack_multi_sport_google_worker.py scripts/publish_scenario_assets.py
       - name: Enforce single application deployment owner
         run: python scripts/check_deployment_ownership.py --enforce
       - name: Verify deterministic release packages

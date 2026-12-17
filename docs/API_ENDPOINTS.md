@@ -1,6 +1,6 @@
 # AFL Video Platform — Current HTTP API contract
 
-**Reviewed:** 16 November 2026 against `src/api/handler.py` (the actual `lambda_handler` route dispatcher), `frontend/app.js`, and `infrastructure/app/backend.yaml`. **Classification:** current **source contract**, not an independently executed test of every live API Gateway route. This document supersedes older stage-specific endpoint plans.
+**Reviewed:** 16 November 2026 against `src/api/handler.py` (the actual `lambda_handler` route dispatcher), `frontend/app.js`, and `infrastructure/app/backend.yaml`. **18 December 2026 multi-sport branch update:** new catalogue and job selection contract is source-tested but not deployed. **Classification:** current **source contract**, not an independently executed test of every live API Gateway route. This document supersedes older stage-specific endpoint plans.
 
 ## Scope, access and shared rules
 
@@ -17,9 +17,9 @@ The following entries have been checked against the **actual dispatcher**, not c
 
 | # | Method | Route | Handler | Request/response and safeguards |
 |---:|---|---|---|---|
-| 1 | GET | `/scenarios` | Inline dispatcher | `200 {scenarios:[...]}`; `parallelScenes:true` refers to three concurrent **image** branches. |
+| 1 | GET | `/scenarios` | Inline dispatcher | `200 {sports:[...],scenarios:[...]}`; `parallelScenes:true` refers to three concurrent **image** branches. |
 | 2 | POST | `/uploads` | `presign_upload` | JSON `{contentType,sizeBytes}`; JPEG/PNG/WebP, 1 byte–10 MiB; returns `uploadKey`, presigned S3 POST `upload:{url,fields}`, `expiresInSeconds:300`. |
-| 3 | POST | `/jobs` | `create_job` | Requires `Idempotency-Key`; `uploadKey,scenarioId,team,firstName,lastName,personalMessage?,confirmPaidSequence?`; S3 HEAD/type checks; returns `201 {job}`, matching replay `200`, conflicting fingerprint `409`. |
+| 3 | POST | `/jobs` | `create_job` | Requires `Idempotency-Key`; `uploadKey,sportId,scenarioId,team,firstName,lastName,personalMessage?,confirmPaidSequence?`; S3 HEAD/type checks; returns `201 {job}`, matching replay `200`, conflicting fingerprint `409`. |
 | 4 | GET | `/jobs/{jobId}` | `public_job + overall_job_progress` | `200 {job:{...,status,scenes,progress}}`; legacy `status` is **image job only**; `progress` covers full video job. |
 | 5 | GET | `/jobs/{jobId}/selfie` | `selfie_for_job` | `200 {jobId,url,expiresInSeconds:300}` for saved selfie; GET only, never reuploads. May return 404 if reference absent. |
 | 6 | POST | `/jobs/{jobId}/generate` | `start_images` | Named image workflow started once; `202` start/already requested, `200` already progressed, `409` terminal. No Idempotency-Key required. |
@@ -42,6 +42,12 @@ The following entries have been checked against the **actual dispatcher**, not c
 
 ## Request examples (illustrative, not live credentials)
 
+### Sport and scenario catalogue
+
+`GET /scenarios` returns enabled sports (ID, display name) and flattened scenarios keyed by `sportId` and `id`. Each scenario includes the active `version`, eligible teams (ID, display name), `sceneCount:3`, `sceneMetadata` (ordered scene IDs, display names and durationSeconds), `imageGenerationEnabled` and `parallelScenes`. Internal prompt text, uniform descriptions and S3 asset paths are not exposed. The initial catalogue contains AFL / Grand Final Winning Kick only.
+
+Job creation validates the three IDs against the active server-side catalogue and pins the release version and internally derived S3 prefix. The public job projection returns `sportId`, `scenarioId`, `scenarioVersion`, team and scene display metadata. An identical replay returns the stored job before re-resolving the active catalogue. The client's request never selects arbitrary asset paths. Existing legacy jobs are outside the planned cutover scope.
+
 ### Upload and job
 
 ```http
@@ -60,7 +66,7 @@ Content-Type: application/json
 x-api-key: <developer-key>
 Idempotency-Key: example-job-20261116
 
-{"scenarioId":"afl-grand-final-winning-kick","team":"st-kilda","firstName":"Alex","lastName":"Example","uploadKey":"uploads/<32-lowercase-hex>.jpg","confirmPaidSequence":true}
+{"sportId":"afl","scenarioId":"grand-final-winning-kick","team":"st-kilda","firstName":"Alex","lastName":"Example","uploadKey":"uploads/<32-lowercase-hex>.jpg","confirmPaidSequence":true}
 ```
 
 `confirmPaidSequence` becomes `autoVideoConsent` on the DynamoDB job. It **is not** a payment receipt.
