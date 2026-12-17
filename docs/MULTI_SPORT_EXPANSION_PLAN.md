@@ -1,0 +1,126 @@
+# Multi-sport expansion roadmap
+
+**Status:** Planned — implementation not started  
+**Created:** 17 December 2026  
+**Source audit baseline:** `dde4c6e767b5f2e9dcc39661557ddefef91a249d`  
+**Scope of first release:** Refactor the existing AFL Grand Final Winning Kick only.
+
+This is the task tracker for this change. It complements, but does not replace, the [resilience roadmap](RESILIENCY_ROADMAP.md). The current architecture documents remain authoritative for the deployed application until the corresponding changes are implemented and verified.
+
+## Objective and decisions
+
+- One platform, frontend, backend, S3 asset bucket, job table and shared generation pipeline; multiple sports and scenarios per sport.
+- The first release exposes only AFL / Grand Final — Winning Kick, with all 18 teams and all 54 existing masked reference images. Spectacular Mark is expressly out of scope.
+- Keep exactly three scenes for now. Existing models, rendered prompts, commentary, durations (4/8/5 seconds), paid consent, retry/timeouts, idempotency, event handoffs, watchdog, FFmpeg, auth and status semantics must not regress.
+- Content onboarding should require configuration and assets only for compatible three-scene scenarios; no per-sport or per-scenario infrastructure or application code.
+- Downtime is acceptable to the sole developer-user. No permanent legacy asset-path fallback or old-job migration is required. Quiesce generation and verify no paid requests/assembly executions are in flight before cutover; never blindly resubmit an ambiguous provider request.
+- Preserve the exact live working baseline, verify Git vs S3 differences before copying, retain recoverable backups, and retain rollback capability. Do not delete old S3 objects until acceptance and explicit cleanup approval.
+- Use the existing deployment and approval mechanisms. Do not introduce a new service or bypass change-set guards.
+
+## Task tracker
+
+Tick a task only after its acceptance evidence is recorded in this document or linked from the implementation PR/commit. Source, CI, deployment and live validation are distinct evidence levels.
+
+### Phase 1 — Design and preparation
+
+- [ ] **MS-01 — Agree architecture and scope.** Review this roadmap; confirm config ownership, API shape, naming, release strategy, three-scene boundary and explicit exclusions. Evidence: recorded decisions and approved design.
+- [ ] **MS-02 — Capture current baseline and backup.** Record Git commit, live stack templates, Lambda ZIP hashes, IAM, S3 object metadata/checksums, original rendered prompts, models, scene durations and existing job/status behaviour; note existing drift. Confirm a recoverable rollback plan and quiesce jobs before cutover.
+- [ ] **MS-03 — Finalise configuration schemas.** Define catalogue, sport/team metadata, scenario release manifest, scene IDs, image and video configuration, enabled states, version pinning, path safety and missing/invalid configuration behaviour. Store schema examples and document ownership.
+
+### Phase 2 — Configuration and assets
+
+- [ ] **MS-04 — Reorganise existing Winning Kick content.** Move all 54 required masked images and original current image/video config and three prompt files into the new source hierarchy. Preserve bytes; retain historical/obsolete files in history or clearly marked archive, not active publishing. Do not move live S3 assets yet.
+- [ ] **MS-05 — Create catalogue and sport configuration.** Add AFL and Winning Kick as the sole enabled entries; all 18 teams, names, approved uniform descriptions and scene labels. Preserve original rendered prompt output even if a variable name is generalised.
+- [ ] **MS-06 — Implement shared scenario resolver.** Proposed `src/common/scenario_catalog.py`; validated catalogue/ID lookup, job-scoped asset prefix/configuration, immutable release references, team lookup; no extra service. Resolve only server-trusted paths and reject unknown or disabled selections. Version or snapshot all inputs needed for consistent retries, including team metadata.
+- [ ] **MS-07 — Generic scenario/asset validator.** Validate schema, three ordered scene IDs, supported models/durations, allowed template variables, required complete team masters, safe path segments, PNG format/size/aspect, prompt render and byte/hash manifest. Never start billable work with incomplete or malformed assets.
+
+### Phase 3 — Application refactoring
+
+- [ ] **MS-08 — API and job metadata.** `src/api/handler.py`: replace hardcoded scenario/team list, return dynamic catalogue via existing `GET /scenarios`, validate selections, persist server-resolved sport/scenario/version and release references in DynamoDB; include selection in idempotency contract, return public scene metadata, generalise download names. No new API Gateway or table.
+- [ ] **MS-09 — Image generation.** `src/image_worker/handler.py` and `google_direct.py`: remove fixed config key/prefix, resolve exact job release, validate three masked masters before paid calls, use same paths on submission/retry, preserve identity-only prompt and provider/recovery behaviour.
+- [ ] **MS-10 — Video generation.** `src/api/video_prompts.py` and `src/google_video_worker/handler.py` integration: dynamic prompt, team, commentary and duration lookup; remove fixed scenario path and AFL-only team dictionary. Preserve paid gates, provider submission ownership and ambiguous-outcome safety. Original rendered prompts must match baseline.
+- [ ] **MS-11 — Frontend.** `frontend/index.html`, `app.js`, and only necessary CSS: dynamic sport/scenario/team selectors and scene names/durations; authenticated catalogue fetch, restore job selection safely, maintain reset/field lock/error handling and existing progress/preview/retry UX. Only AFL Winning Kick is visible initially.
+
+### Phase 4 — Infrastructure and deployment
+
+- [ ] **MS-12 — IAM and CloudFormation.** Update `infrastructure/app/backend.yaml` and `google-video.yaml` to allow least-privilege reads of new catalogue/assets, remove fixed config key, verify publishing-role scope. Explicit change set based on live baseline; no new resources or unrelated mutations.
+- [ ] **MS-13 — Lambda artifact packaging.** Include shared resolver in API, image and Google video ZIPs; ensure both `handler.py` and updated `video_prompts.py` reach Google runtime. Keep existing dependencies, deterministic hashes and baseline guards. Update guarded Google release scope; current handler-only RA-03 replacement cannot ship this migration unchanged.
+- [ ] **MS-14 — Scenario publishing.** Replace hardcoded scenario paths, 18-team/duration assumptions and one-off Carlton/Collingwood repairs in `.github/workflows/publish-scenario-assets.yml`. Validate complete release, publish/byte-verify assets first, activate catalogue last. Provide generic validation and read-only audit. No app deploy on subsequent asset-only release.
+- [ ] **MS-15 — CI/CD and rollback.** Update `release.yml`, `validate.yml`, release planning/preview/validation/smoke tooling and scoped old deployment helpers as appropriate. Existing preview flow may use captured live templates rather than HEAD; explicitly approve the intended IAM/code/template diff and retain previous artifacts/templates/catalogue. Review competing historical workflows and retire or update stale path-specific helpers before reuse.
+
+### Phase 5 — Verification and cutover
+
+- [ ] **MS-16 — Update and extend tests.** Update existing path/config fixtures, browser state tests, deployment packaging checks and documentation contract tests. Add negative and version-pinning tests, second scenario and second sport fixtures (offline only); verify all original rendered prompts unchanged.
+- [ ] **MS-17 — Full offline regression and documentation review.** Run Python/JS suites, infrastructure and asset validation, documentation checks; review intended diffs and no unintended model/prompt/resilience changes. Record CI URL and results. Update canonical docs before deploying; mark changes target/planned until verified.
+- [ ] **MS-18 — Controlled AWS cutover.** Confirm no active/ambiguous paid work, capture/verify backup, publish new S3 assets and verify bytes, apply reviewed IAM/artifact/template changes, publish frontend and activate catalogue in compatible order with app maintenance if needed. Verify deployed hashes, permissions, config and read-only smoke tests. Roll back on failure.
+- [ ] **MS-19 — Live Winning Kick acceptance.** Confirm all 18 teams and 54 masters readable; execute an explicitly authorised complete three-image/three-video/stitch job, check commentary, durations, names, visual quality, restore/refresh, downloads and recovery behaviour. Record actual job/run evidence; generative output need not be pixel-identical but original inputs/parameters must match. No unsafe paid failure tests or duplicate POSTs.
+- [ ] **MS-20 — Documentation, sign-off and cleanup.** Finish documentation checklist below, record source/CI/deployment/live evidence and remaining gaps, obtain user sign-off; remove obsolete active paths only after successful acceptance and explicit cleanup approval (retain backups). No Spectacular Mark publishing in this phase.
+
+## Target content layout
+
+Proposed single layout in the existing source repository and existing scenario asset bucket:
+
+```text
+catalog.json
+sports/
+  afl/
+    teams.json
+    scenarios/
+      grand-final-winning-kick/
+        v1/
+          config.json
+          teams/<team>/scene1-start-masked.png
+          teams/<team>/scene2-start-masked.png
+          teams/<team>/scene3-start-masked.png
+          video/config.json
+          video/scene1-video.txt
+          video/scene2-video.txt
+          video/scene3-video.txt
+```
+
+Catalogue selects enabled sports/scenarios and active versions. Sport config owns team metadata; scenario config owns supported teams, ordered scene labels and image instructions; video config owns durations, templates and commentary. Exact release references must be pinned per job (MS-03/MS-06 decide how team metadata is versioned). Frontend never supplies a trusted arbitrary S3 key. New releases must not overwrite active immutable release content. No permanent original Winning Kick path fallback.
+
+## Source audit notes
+
+The main fixed dependencies at the audit baseline are in:
+- `src/api/handler.py` (fixed scenario ID, team list, static catalogue and AFL-specific filenames).
+- `src/image_worker/handler.py` and `google_direct.py` (fixed config and master paths).
+- `src/api/video_prompts.py` (fixed video prefix and team names); Google worker consumes this renderer.
+- `frontend/index.html` and `app.js` (static selectors, labels, durations and filenames).
+- `infrastructure/app/backend.yaml` and `google-video.yaml` (fixed asset prefix permissions).
+- `.github/workflows/publish-scenario-assets.yml`, validation/audit workflows and `scripts/smoke_test_api.py` (single-scenario assumptions).
+- `scripts/build_release_artifacts.py`, `release_google_worker.py`, `plan_release.py`, `preview_release_change_set.py`, `validate_change_set.py` and release workflow (module packaging and intentional IAM/template migration scope).
+
+Assembly, watchdog and three-scene state-machine business logic should be unchanged, with regression tests proving their contracts. Verify live source divergence rather than inferring live state from Git.
+
+## Documentation updates — mandatory, alongside code changes
+
+- [ ] Root [README.md](../README.md): current user journey, sport/scenario/team selection, accurate scope (only Winning Kick until another release), and catalogue-based onboarding.
+- [ ] [Documentation index](README.md): distinguish current operational docs, this planned roadmap and historical documents.
+- [ ] [ARCHITECTURE.md](ARCHITECTURE.md): shared resolver, catalogue, dynamic asset selection, job version pinning, boundaries and high-level flow; update applicable SVG architecture diagrams with clear source/target status.
+- [ ] [API_ENDPOINTS.md](API_ENDPOINTS.md) and [openapi.json](openapi.json): exact updated catalogue and job contracts, errors, selection metadata, auth and idempotency; keep route inventory accurate.
+- [ ] [INFRASTRUCTURE.md](INFRASTRUCTURE.md): exact S3 layout/key rules, existing IAM scopes, Lambda ZIP modules/env and job metadata.
+- [ ] [DEPLOYMENT.md](DEPLOYMENT.md) or canonical deployment guide: distinguish historical instructions; document approved migration, generic asset publishing and activation, new package validation, smoke checks and rollback without superseding guarded release controls.
+- [ ] New `docs/SCENARIO_ONBOARDING.md`: developer workflow from sport/team config and approved Template Creation Agent PNGs to release validation, publication, activation/test/rollback; no runtime code change for compatible scenarios. Explain files, exact naming, dimensions, mask, prompts, commentary, durations and versioning. Manual promotion remains required.
+- [ ] [EVENT_DRIVEN_ARCHITECTURE.md](EVENT_DRIVEN_ARCHITECTURE.md), [JOB_STATUSES.md](JOB_STATUSES.md), [RETRIES_AND_TIMEOUTS.md](RETRIES_AND_TIMEOUTS.md), [FAILURE_RECOVERY_RUNBOOK.md](FAILURE_RECOVERY_RUNBOOK.md) and resilience roadmap: check impact, revise only changed facts (e.g. job metadata/asset validation); explicitly record no change to existing resilience contracts if unchanged.
+- [ ] Docs contract tests and diagrams: keep current route inventory and operational contracts aligned with source; preserve dated historical evidence.
+- [ ] Final evidence log: commit, CI, actual AWS deployment and live test results plus limitations, linked from this roadmap.
+
+## Release acceptance gate
+
+- Winning Kick is the only active scenario; exactly 18 existing AFL teams supported and 54 masked masters verified.
+- Original master bytes, effective image prompts, rendered video prompts, commentary, video models and 4/8/5-second durations preserved.
+- Existing selfie → three images → three videos → FFmpeg pipeline works, with existing progress, restore, review, retry, watchdog and download contracts.
+- Offline tests prove second sport/scenario discovery and resolution with fixtures only; no real additional sport is published.
+- Existing resilience controls remain intact; no new AWS infrastructure required.
+- Deployment, rollback and documentation evidence reviewed; user approves before legacy cleanup or Spectacular Mark work.
+
+## Deferred work
+
+Spectacular Mark (already generated 54 candidate references; not imported or enabled here), additional AFL scenarios, other sports, automatic Template Creation Agent promotion, variable scene counts and unrelated model/resilience/product changes. Start Spectacular Mark only after MS-19/MS-20 acceptance.
+
+## Evidence and progress log
+
+| Date | Task | Evidence / outcome |
+|---|---|---|
+| 17 Dec 2026 | Planning | Static audit baseline `dde4c6e`: 181 current application, infrastructure, scripts, workflow and test files inspected; 54 masked Winning Kick master paths confirmed. No live AWS checks, unit tests, code migration or deployment performed. MS-01 awaits review/sign-off. |
