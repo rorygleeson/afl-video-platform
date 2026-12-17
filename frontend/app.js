@@ -76,7 +76,7 @@ const input = document.getElementById('selfie');
     for (const field of [sportField,scenarioField,teamField]) field.disabled = !field.value;
   }
   async function loadCatalogue() {
-    if (currentJobId || uploadInProgress || restoreInFlight || savedJobId() || loadCatalogueButton.disabled) return;
+    if (currentJobId || uploadInProgress || restoreInFlight || loadCatalogueButton.disabled) return;
     const key = document.getElementById('key').value.trim();
     if (!key || !apiBaseUrl) return;
     loadCatalogueButton.disabled = true;
@@ -225,8 +225,12 @@ const input = document.getElementById('selfie');
     lockJobFields(true);
     // Pinned jobs remain visible even when their release is no longer active.
     const row = catalogue?.scenarios.find(s => s.sportId === job.sportId && s.id === job.scenarioId);
-    if (job.sportId) setOptions(sportField, [{id:job.sportId,name:job.sportId}], job.sportId);
-    if (job.scenarioId) setOptions(scenarioField, [{id:job.scenarioId,name:row?.name || job.scenarioId}], job.scenarioId);
+    apiConnectionStatus.textContent = 'Selections are locked for the restored video. Use Start new video when available to choose another team.';
+    if (!job.sportId && job.scenarioId === 'afl-grand-final-winning-kick') {
+      setOptions(sportField, [{id:'afl',name:'AFL'}], 'afl');
+      setOptions(scenarioField, [{id:job.scenarioId,name:'Grand Final — Winning Kick'}], job.scenarioId);
+    } else if (job.sportId) setOptions(sportField, [{id:job.sportId,name:job.sportId}], job.sportId);
+    if (job.scenarioId && job.sportId) setOptions(scenarioField, [{id:job.scenarioId,name:row?.name || job.scenarioId}], job.scenarioId);
     if (job.team) setOptions(teamField, [{id:job.team,name:row?.teams.find(t => t.id === job.team)?.name || job.team}], job.team);
     setSceneMetadata(job.sceneMetadata);
     if (job.firstName) document.getElementById('firstName').value = job.firstName;
@@ -262,10 +266,12 @@ const input = document.getElementById('selfie');
     resumeNotice.hidden = false;
     resumeNotice.textContent = 'Reconnecting to your existing video…';
     generate.disabled = true;
+    const restoreKey = document.getElementById('key').value.trim();
     restoreInFlight = true;
     try {
       // GET-only recovery; no billable generation or backend writes.
       const record = await api('/jobs/' + id);
+      if (restoreKey !== document.getElementById('key').value.trim()) return;
       if (!record.job || record.job.jobId !== id) throw new Error('Job record did not match.');
       if (currentJobId || savedJobId() !== id) return;
       selectExistingJob(id, record.job);
@@ -283,12 +289,23 @@ const input = document.getElementById('selfie');
       if (developerDiagnostics.open) void refreshOverallStatus();
     } catch (error) {
       if (currentJobId || savedJobId() !== id) return;
+      if (restoreKey !== document.getElementById('key').value.trim()) return;
+      if (error.status === 404 && error.message === 'Job not found') {
+        forgetJob();
+        generate.disabled = !apiBaseUrl;
+        resumeNotice.textContent = 'The saved video was not found. Choose a team to start a new video.';
+        return;
+      }
       resumeNotice.textContent = 'Could not reconnect: ' + error.message +
         '. Check your API key or connection. Your job has not been restarted.';
       newJobButton.hidden = true;
       generate.disabled = true;
     } finally {
       restoreInFlight = false;
+      if (!currentJobId) {
+        if (savedJobId() && restoreKey !== document.getElementById('key').value.trim()) void restoreJob();
+        else void loadCatalogue();
+      }
     }
   }
   newJobButton.addEventListener('click', () => {
@@ -1200,8 +1217,10 @@ const input = document.getElementById('selfie');
         throw new Error('API Gateway refused access (' + response.status +
           '). Check the x-api-key above. If it is correct, the API Gateway key or usage-plan configuration needs repair. No upload or paid generation was started.');
       }
-      throw new Error(data.errorCode || data.error || data.message ||
+      const error = new Error(data.errorCode || data.error || data.message ||
         'API error ' + response.status);
+      error.status = response.status;
+      throw error;
     }
     return data;
   }
@@ -1265,10 +1284,10 @@ const input = document.getElementById('selfie');
 
   // Load choices after entering the key; recheck access before every upload.
   document.getElementById('key').addEventListener('input', () => {
+    if (currentJobId) return;
     apiConnectionStatus.textContent = 'Load sports and scenarios after entering your API key.';
-    if (savedJobId() && !currentJobId) void restoreJob();
   });
-  document.getElementById('key').addEventListener('change', () => void loadCatalogue());
+  document.getElementById('key').addEventListener('change', () => savedJobId() ? void restoreJob() : void loadCatalogue());
   let rememberedKey = '';
   try {
     rememberedKey = window.sessionStorage.getItem(SESSION_API_KEY);
@@ -1614,7 +1633,7 @@ const input = document.getElementById('selfie');
   generate.addEventListener('click', async () => {
     // Single-flight guard protects against rapid double taps, including
     // programmatic event dispatch while the button is disabled.
-    if (uploadInProgress || uploadSubmissionUncertain || currentJobId) return;
+    if (uploadInProgress || uploadSubmissionUncertain || currentJobId || restoreInFlight || savedJobId()) return;
     const file = input.files[0];
     if (!apiBaseUrl) return;
     if (!document.getElementById('key').value.trim()) {

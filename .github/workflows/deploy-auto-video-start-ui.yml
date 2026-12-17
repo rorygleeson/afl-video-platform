@@ -1,4 +1,4 @@
-name: Deploy terminal failure diagnostics refresh (frontend only)
+name: Deploy saved job catalogue fix (frontend only)
 # Frontend-only release: keep final Google failure details visible in developer diagnostics.
 # Backend BLOCKED terminal outcome opens a failure-only screen; old job preserved for audit.
 # Includes review-state escape, confirmation, refresh/reopen, no-duplicate-submission and playback regression tests.
@@ -88,7 +88,7 @@ jobs:
           ):
               payload=Path(source).read_bytes()
               s3.put_object(Bucket=bucket,Key=key,Body=payload,ContentType=ctype,
-                            CacheControl='max-age=60, must-revalidate')
+                            CacheControl='no-cache')
               readback=s3.get_object(Bucket=bucket,Key=key)['Body'].read()
               assert readback==payload
               print('FRONTEND_VERIFIED',key,hashlib.sha256(payload).hexdigest(),flush=True)

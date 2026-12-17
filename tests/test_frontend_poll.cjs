@@ -103,8 +103,8 @@ function setup(options = {}) {
   els.team.value = 'geelong';
   els.firstName.value = 'Alex';
   els.lastName.value = 'Tonelli';
-  els.sport.value = 'afl';
-  els.scenario.value = 'grand-final-winning-kick';
+  els.sport.value = options.localMap ? '' : 'afl';
+  els.scenario.value = options.localMap ? '' : 'grand-final-winning-kick';
   els.selfie.files = [{name: 'selfie.png', type: 'image/png', size: 1200}];
   els.removeSelfie.hidden = true;
   els.savedSelfieNote.hidden = true;
@@ -258,10 +258,11 @@ function setup(options = {}) {
       }; },
     };
     if (/\/jobs\/a{32}$/.test(url)) {
+      if (options.restoreError) return {ok:false,status:options.restoreError,async json(){return {error:'Job not found'};}};
       statusPolls++;
       const status = statusPolls >= 3 ? 'COMPLETED' : 'GENERATING_IMAGES';
       return {ok: true, async json() { return {
-        job: {jobId: 'a'.repeat(32), sportId:'afl',scenarioId:'grand-final-winning-kick',scenarioVersion:'v1',team:'geelong', firstName:'Alex', lastName:'Tonelli', personalMessage:options.savedMessage ?? '', status, completedScenes: Math.min(statusPolls, 3), failedScenes: 0,
+        job: {jobId: 'a'.repeat(32), sportId:options.legacy ? null : 'afl',scenarioId:options.legacy ? 'afl-grand-final-winning-kick' : 'grand-final-winning-kick',scenarioVersion:'v1',team:'geelong', firstName:'Alex', lastName:'Tonelli', personalMessage:options.savedMessage ?? '', status, completedScenes: Math.min(statusPolls, 3), failedScenes: 0,
           progress: options.progress || {currentStage:'IMAGES',stageStatus:status==='COMPLETED'?'PROCESSING':'PROCESSING',finalVideoReady:false},
           scenes: {
             scene1: {status: 'COMPLETED'},
@@ -1859,4 +1860,37 @@ test('catalogue populates sport-specific scenario and team choices without paid 
   assert.equal(body.sportId,'cricket');
   assert.equal(body.scenarioId,'winning-six');
   assert.equal(body.team,'test-team');
+});
+
+test('missing saved job releases catalogue and allows AFL team selection', async () => {
+  const localMap = new Map([['afl-video-active-job-v1','a'.repeat(32)]]);
+  const h = setup({localMap,restoreError:404});
+  await h.flush();
+  assert.equal(localMap.size,0);
+  assert.equal(h.els.sport.value,'afl');
+  assert.equal(h.els.scenario.value,'grand-final-winning-kick');
+  assert.equal(h.els.team.disabled,false);
+  h.els.team.value = 'carlton';
+  h.els.team.listeners.change();
+  assert.equal(h.els.team.value,'carlton');
+  assert.ok(h.calls.every(c => !c.opts.method || c.opts.method === 'GET'));
+});
+
+test('failed restore preserves job and permits catalogue lookup without generation', async () => {
+  const localMap = new Map([['afl-video-active-job-v1','a'.repeat(32)]]);
+  const h = setup({localMap,restoreError:503});
+  await h.flush();
+  h.els.loadCatalogue.listeners.click();
+  await h.flush();
+  assert.equal(h.els.sport.value,'afl');
+  assert.equal(localMap.size,1);
+  assert.equal(h.els.generate.disabled,true);
+});
+
+test('legacy Winning Kick job displays its pinned sport and explains the lock', async () => {
+  const h = setup({legacy:true,localMap:new Map([['afl-video-active-job-v1','a'.repeat(32)]])});
+  await h.flush();
+  assert.equal(h.els.sport.value,'afl');
+  assert.equal(h.els.sport.disabled,true);
+  assert.match(h.els.apiConnectionStatus.textContent,/locked/);
 });
