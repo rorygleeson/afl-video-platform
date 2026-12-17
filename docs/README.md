@@ -20,6 +20,10 @@
 
 **Canonical ownership:** Do not repeat endpoint definitions in the architecture or implement retries based on historical release notes. Update the relevant canonical document in the same pull request as any code change. Include a source citation path, test, deploy evidence when present, and confidence level.
 
+## Planned architectural changes
+
+- [MULTI_SPORT_EXPANSION_PLAN.md](MULTI_SPORT_EXPANSION_PLAN.md) — MS-01–MS-20 implementation tracker for configuration-driven sports/scenarios, migration, regression testing and documentation. **Planned, not deployed.** Winning Kick remains the sole first-release scenario; Spectacular Mark is deferred until acceptance.
+
 ## Current SVG diagrams (no Mermaid)
 
 - [End-to-end AWS architecture](architecture-high-level.svg): API, parallel Google image generation, EventBridge sequencing, sequential scene videos and final assembly.
