@@ -165,10 +165,6 @@ Resources:
                 Effect: Allow
                 Action: [states:DescribeExecution, states:GetExecutionHistory]
                 Resource: !Sub 'arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:execution:afl-app-dev-google-omni:real-*'
-              - Sid: RecoverExistingGoogleExecutionOnly
-                Effect: Allow
-                Action: [states:DescribeStateMachineForExecution, states:RedriveExecution]
-                Resource: !Sub 'arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:execution:afl-app-dev-google-omni:real-*'
               - Sid: StartFinalAssemblyOnly
                 Effect: Allow
                 Action: states:StartExecution
@@ -185,6 +181,13 @@ Resources:
                 Effect: Allow
                 Action: [logs:CreateLogStream, logs:PutLogEvents]
                 Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/afl-app-dev-api:*'
+        - PolicyName: GoogleVideoRecovery
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [states:DescribeStateMachineForExecution, states:RedriveExecution]
+                Resource: !Sub 'arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:execution:afl-app-dev-google-omni:real-*'
   ApiLambda:
     Type: AWS::Lambda::Function
     Properties:
@@ -241,7 +244,7 @@ Resources:
       Integration:
         Type: AWS_PROXY
         IntegrationHttpMethod: POST
-        Uri: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:afl-app-dev-api/invocations'
+        Uri: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ApiLambda.Arn}/invocations'
   ProxyOptions:
     Type: AWS::ApiGateway::Method
     Properties:
@@ -482,7 +485,7 @@ Resources:
       StateMachineType: STANDARD
       RoleArn: !GetAtt ImageStateMachineRole.Arn
       Definition:
-        Comment: Concurrent direct Google Nano Banana Pro image edits; existing retry and failure handling retained.
+        Comment: Parallel direct Google Nano Banana Pro image edits for all configured scenes.
         StartAt: Prepare
         TimeoutSeconds: 1800
         States:
