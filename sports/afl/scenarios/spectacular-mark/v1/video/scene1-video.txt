@@ -7,17 +7,19 @@ FORMAT: 4 seconds, vertical 9:16, photorealistic Australian rules football broad
 
 STARTING IMAGE: Use the supplied personalised image as the exact first frame. Preserve every player's original pose, position, orientation, stadium, lighting and existing occlusions. Continue the action from that instant.
 
+MANDATORY FOOTBALL TIMING: The starting image contains no football. Keep the football completely outside the frame for the first three seconds. Only after the featured player is airborne, knee on the opponent's back and both arms extended, may one football enter from the upper-right edge during the final second. Neither player touches it. Sydney's hands remain empty throughout.
+
 PLAYER IDENTIFICATION: The featured player ($fullName) wears $guernsey and is running towards the marking contest from behind. The opposition player wears the Sydney Swans uniform, faces right and has both hands raised towards the incoming football. Identify the players by their original positions and roles even if their uniforms are similar. The featured player is the only player who attempts the spectacular high mark. Never swap identities, uniforms or roles.
 
 ACTION:
-0.0–0.7s: The opposition player waits underneath the descending football, hands raised, expecting an uncontested mark. The featured player continues his existing running stride from behind.
-0.7–2.8s: The featured player accelerates from behind, tracking the descending football. Maintain natural running mechanics and momentum. The opposition player remains unaware and continues facing right, never turning towards the approaching player.
-2.8–3.4s: The featured player plants his take-off foot and launches upwards from behind the opposition player.
-3.4–4.0s: The featured player rises above the opposition player, placing his raised knee against the opposition player's upper back for leverage. Both arms reach upwards towards the descending football. At knee contact, the opposition player's shoulders begin to lower naturally under the transferred weight.
+0.0–0.7s: The opposition player looks upwards towards the off-screen football, hands raised and empty, expecting an uncontested mark. The featured player continues his existing running stride from behind.
+0.7–2.5s: The featured player accelerates from behind, tracking the off-screen football. Maintain natural running mechanics and momentum. The opposition player remains unaware and continues facing right, never turning towards the approaching player.
+2.5–3.0s: The featured player plants his take-off foot and launches upwards from behind the opposition player.
+3.0–4.0s: The featured player rises above the opposition player, placing his raised knee against the opposition player's upper back for leverage. Both arms reach upwards before the single football enters from the upper-right edge. At knee contact, the opposition player's shoulders begin to lower naturally under the transferred weight.
 
 END FRAME: The featured player is airborne, knee against the opposition player's back, reaching towards the football. The opposition player remains facing right with both hands raised. The football remains airborne and has not yet been caught.
 
-FOOTBALL: Maintain exactly ONE oval football throughout. It continues its natural descending trajectory towards the contest. Neither player catches or controls the ball during this scene. Never introduce a second football.
+FOOTBALL: Zero visible footballs before the final second; exactly one thereafter. The football stays above and beyond both players' fingertips until the end frame. Sydney never touches or catches it. Neither player gains possession in this scene.
 
 CAMERA: Track smoothly alongside the original line of travel. Preserve the opening viewing angle and sufficient space ahead for the marking contest. No camera rotation, abrupt zoom, cutaways or changes in perspective.
 
