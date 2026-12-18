@@ -11,7 +11,7 @@ PLAYER IDENTIFICATION: The featured player ($fullName) of $teamName wears $guern
 
 ACTION:
 0.0–1.0s: Continue naturally from the starting pose. The featured player maintains secure possession of the football and settles his balance following the spectacular mark.
-1.0–3.0s: A subtle, proud, closed-mouth smile develops as the crowd roars. The featured player acknowledges the crowd with a small natural nod. Preserve his original body orientation.
+1.0–3.0s: A subtle, proud, closed-mouth smile develops as the crowd roars. The featured player acknowledges the crowd with a small natural nod. Preserve his original body and head orientation. Keep the existing secure grip on the football; do not turn towards the camera or add gestures.
 3.0–5.0s: Hold on the recognisable featured player, maintaining secure possession and a proud expression. Finish with a stable composition and sustained crowd applause.
 
 FOOTBALL: Maintain exactly ONE oval football throughout. The featured player retains possession. No bouncing, throwing, kicking, dropping or transferring the football.
