@@ -13,7 +13,7 @@ ACTION:
 0.0–0.7s: The opposition player waits underneath the descending football, hands raised, expecting an uncontested mark. The featured player continues his existing running stride from behind.
 0.7–2.8s: The featured player accelerates from behind, tracking the descending football. Maintain natural running mechanics and momentum. The opposition player remains unaware and continues facing right, never turning towards the approaching player.
 2.8–3.4s: The featured player plants his take-off foot and launches upwards from behind the opposition player.
-3.4–4.0s: The featured player rises above the opposition player, placing his raised knee against the opposition player's upper back for leverage. Both arms reach upwards towards the descending football.
+3.4–4.0s: The featured player rises above the opposition player, placing his raised knee against the opposition player's upper back for leverage. Both arms reach upwards towards the descending football. At knee contact, the opposition player's shoulders begin to lower naturally under the transferred weight.
 
 END FRAME: The featured player is airborne, knee against the opposition player's back, reaching towards the football. The opposition player remains facing right with both hands raised. The football remains airborne and has not yet been caught.
 
