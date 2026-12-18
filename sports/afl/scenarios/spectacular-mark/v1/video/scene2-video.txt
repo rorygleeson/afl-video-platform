@@ -3,21 +3,34 @@
 
 CONSENT AND FICTIONAL CONTEXT: Fictional personalised Australian rules football entertainment using an authorised likeness. Avoid real broadcast identifiers or any suggestion of club endorsement.
 
-FORMAT: 8 seconds, vertical 9:16, photorealistic Australian rules football broadcast. One continuous shot.
+FORMAT: 8 seconds, vertical 9:16, photorealistic Australian rules football broadcast. One continuous slow-motion shot with normal-speed commentary.
 
-STARTING IMAGE: Use the supplied personalised image as the exact first frame. Keep $fullName in the original pose and position. Preserve every player's orientation, the stadium, lighting and existing occlusions. Continue the action from that instant.
+STARTING IMAGE: Use the supplied personalised image as the exact first frame. Preserve every player's original pose, position, orientation, stadium, lighting and existing occlusions. Continue directly from the existing airborne position. No repeated run-up or second jump.
 
-0.0–1.5s: Continue directly from the supplied phase of flight. The marking player rises above the pack with real momentum, eyes on the descending oval football. If already at the apex, continue the catch immediately, with no rewind or second jump.
-1.5–3.0s: Show one clean overhead mark. Fingers spread around opposite sides of the SAME ball, elbows flex to absorb its momentum, and the grip closes. If the opening frame already shows control, retain that grip and move straight into the descent. Never throw or recatch the ball.
-3.0–5.5s: Gravity brings the player down as the ball is drawn firmly to the chest. Players beneath react naturally to contact and separate. Maintain continuous body motion through every overlap, with each arm attached to its own shoulder.
-5.5–8.0s: Absorb the landing through bent knees and regain balance, still controlling the ball. A nearby opponent pulls up. Hold briefly on clear possession. End before any disposal.
+PLAYER IDENTIFICATION:
+- The featured player ($fullName) wears $guernsey and is airborne above the opposition player, with his raised knee against the opposition player's back.
+- The opposition player wears the Sydney Swans uniform and faces right, with both hands raised towards the incoming football.
+- Identify both players by their original positions and roles, even if their uniforms are similar.
+- Only the featured player catches the football. Never swap player identities, uniforms or roles.
 
-CAMERA: Follow the original angle in one continuous shot. Tilt gently with the ascent and descent, keeping hands, football and landing in view. No orbit, cutaway, replay, freeze or second angle.
+ACTION:
+0.0–2.0s: Continue the existing airborne movement in slow motion. The featured player uses his raised knee against the opposition player's upper back for leverage, extending both arms towards the descending football. As the featured player's knee presses against the opposition player's upper back, the opposition player's shoulders and torso are visibly forced downwards and forwards, and his knees flex naturally under the transferred weight. He continues facing right.
+2.0–4.0s: At maximum elevation, the featured player takes one spectacular overhead mark with both hands. Fingers close naturally around opposite sides of the football. The opposition player's body lowers naturally during brief knee contact, with his raised hands below the football. The featured player's upward momentum continues into the catch; do not suspend him on the opponent's back or allow the knee to penetrate the opponent's body. He fails to reach the ball. If the starting image already shows possession, retain the existing grip and continue the action without repeating the catch.
+4.0–6.0s: The featured player draws the football securely towards his chest as he descends. His knee separates naturally from the opposition player's back. As the downward pressure is released, the opposition player naturally regains his balance. Synchronise the opposition player's downward movement and recovery with knee contact and weight transfer. No exaggerated collapse, injury or unnatural body movement. Both players maintain realistic anatomy, balance and movement.
+6.0–8.0s: The featured player lands on the grass, bending his knees naturally to absorb the landing. He regains balance while maintaining firm possession of the football. The opposition player does not interfere with possession or celebrate.
 
-KIT: The featured player wears the same unbranded uniform throughout ($guernsey). Preserve each other player's own colours and pattern.
+END FRAME: The featured player is standing securely on the grass, holding the football firmly. No disposal, bouncing, throwing or kicking.
 
-AUDIO: Off-screen Australian sports commentator only, saying exactly once: "$commentary" Time the first phrase to the height of the leap and the second to clear control. The crowd peaks on the catch. Let a short umpire whistle follow the catch. Stadium sound underneath. No player dialogue, lip-sync, music or additional words.
+FOOTBALL: Maintain exactly ONE oval football throughout. Once caught, it remains securely in the featured player's possession. Never duplicate, drop, throw or recatch the football.
 
-CONTINUITY: Preserve the personalised player's facial proportions, age, hairline and body throughout. Keep the same identity when the face reappears after an overlap. Maintain natural anatomy, gravity and contact. Never duplicate the football, limbs or players.
+CAMERA: Maintain the original viewing angle in one continuous slow-motion shot. Follow the featured player's elevation, catch, descent and landing smoothly. Keep his face, hands and football visible wherever naturally possible. No camera orbit, abrupt zoom, cutaways, replay or change of perspective.
 
-BRANDING: Keep all clothing and surfaces unbranded. No captions, score graphics, watermarks or logos.
+KIT: Preserve the exact guernsey, shorts, socks, colours and existing club and manufacturer logos from the starting image. Preserve the opposition player's uniform.
+
+AUDIO: Off-screen Australian sports commentator speaking at normal speed, saying exactly once: "$commentary" Build excitement during the elevation. Deliver the dramatic "OH, WHAT A MARK!" at the moment of the catch. The crowd erupts as possession is secured, followed by a short umpire whistle. Natural stadium sound underneath. No player dialogue, lip-sync, music or additional words.
+
+IDENTITY AND CONTINUITY: Preserve the personalised player's facial proportions, age, hairstyle, hairline, skin tone and body throughout. Maintain the same identity during all movement and occlusions. Preserve realistic anatomy, gravity and physical contact. Never duplicate limbs or players. Preserve the stadium, goalpost positions and background layout.
+
+FACIAL EXPRESSION: Maintain a natural, focused, closed-mouth expression. No speaking, shouting or mouth movement.
+
+BRANDING: Preserve existing club and manufacturer logos. No AFL league logo, additional branding, captions, score graphics or watermarks.

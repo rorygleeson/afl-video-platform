@@ -2,6 +2,11 @@ name: Publish versioned sports scenario assets
 # Manual activation until the guarded multi-sport cutover has been verified.
 # This workflow never deploys application infrastructure or calls AI models.
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'sports/afl/scenarios/spectacular-mark/v1/config.json'
+      - 'sports/afl/scenarios/spectacular-mark/v1/video/**'
   workflow_dispatch:
     inputs:
       confirmation:
@@ -19,7 +24,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'PUBLISH_SCENARIOS'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirmation == 'PUBLISH_SCENARIOS')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,4 +42,4 @@ jobs:
           aws-region: ap-southeast-2
           role-session-name: afl-prompt-publisher
       - name: Publish and verify immutable assets, then activate catalogue
-        run: python scripts/publish_scenario_assets.py --apply
+        run: python scripts/publish_scenario_assets.py --apply --refresh-spectacular-prompts

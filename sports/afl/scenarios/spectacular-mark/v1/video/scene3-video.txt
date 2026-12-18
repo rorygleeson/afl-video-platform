@@ -3,21 +3,29 @@
 
 CONSENT AND FICTIONAL CONTEXT: Fictional personalised Australian rules football entertainment using an authorised likeness. Avoid real broadcast identifiers or any suggestion of club endorsement.
 
-FORMAT: 5 seconds, vertical 9:16, photorealistic Australian rules football broadcast. One continuous shot.
+FORMAT: 5 seconds, vertical 9:16, photorealistic Australian rules football broadcast. One continuous shot at normal speed.
 
-STARTING IMAGE: Use the supplied personalised image as the exact first frame. Keep $fullName of $teamName in the original pose and position. Preserve every player's orientation, the stadium, lighting and existing occlusions. Continue the action from that instant.
+STARTING IMAGE: Use the supplied personalised image as the exact first frame. Preserve every player's original pose, position, orientation, stadium, lighting and existing occlusions. Continue naturally from that instant after the spectacular mark.
 
-0.0–0.5s: Continue the exact expression and pose in the personalised first frame. Keep the same eye line and facial proportions.
-0.5–1.5s: A small natural smile develops as the player hears the roar. Shoulders relax with a breath.
-1.5–4.0s: The player acknowledges the crowd with a proud nod. Nearby teammates react with restrained cheers, keeping the featured face clear. Maintain possession if the ball is visible. Keep the original kit and positions of opponents.
-4.0–5.0s: Settle on the same recognisable player, smiling as the crowd continues. Hold the framing for a clean finish. No trophy presentation or change of location.
+PLAYER IDENTIFICATION: The featured player ($fullName) of $teamName wears $guernsey and is the player who has completed the spectacular mark. Identify him by his original position, personalised appearance and possession of the football. The opposition player wears the Sydney Swans uniform. Never swap player identities, uniforms or roles.
 
-CAMERA: Stay with the opening composition, gently stabilised. No abrupt zoom or face rotation.
+ACTION:
+0.0–1.0s: Continue naturally from the starting pose. The featured player maintains secure possession of the football and settles his balance following the spectacular mark.
+1.0–3.0s: A subtle, proud, closed-mouth smile develops as the crowd roars. The featured player acknowledges the crowd with a small natural nod. Preserve his original body and head orientation. Keep the existing secure grip on the football; do not turn towards the camera or add gestures.
+3.0–5.0s: Hold on the recognisable featured player, maintaining secure possession and a proud expression. Finish with a stable composition and sustained crowd applause.
 
-KIT: The featured player wears the same unbranded uniform throughout ($guernsey). Preserve each other player's own colours and pattern.
+FOOTBALL: Maintain exactly ONE oval football throughout. The featured player retains possession. No bouncing, throwing, kicking, dropping or transferring the football.
 
-AUDIO: Off-screen Australian sports commentator only, saying exactly once: "$commentary" Begin the call immediately and give the player and team names room to land over sustained applause. Stadium sound underneath. No player dialogue, lip-sync, music or additional words.
+OTHER PLAYERS: Existing teammates may react naturally with restrained celebration. Opposition players remain neutral or disappointed. No opposition celebration. Do not introduce additional players or unnecessary physical contact.
 
-CONTINUITY: Preserve the personalised player's facial proportions, age, hairline and body throughout. Keep the same identity when the face reappears after an overlap. Maintain natural anatomy, gravity and contact. Never duplicate the football, limbs or players.
+CAMERA: Preserve the opening viewing angle and composition. Gentle stabilisation only. No abrupt zoom, camera orbit, cutaways or forced face rotation.
 
-BRANDING: Keep all clothing and surfaces unbranded. No captions, score graphics, watermarks or logos.
+KIT: Preserve the exact guernsey, shorts, socks, colours and existing club and manufacturer logos from the starting image. Preserve every other player's uniform.
+
+AUDIO: Off-screen Australian sports commentator saying exactly once: "$commentary" Deliver the commentary with excitement and admiration. Sustained crowd applause and natural stadium sound underneath. No player dialogue, lip-sync, music or additional words.
+
+IDENTITY AND CONTINUITY: Preserve the personalised player's facial proportions, age, hairstyle, hairline, skin tone and body throughout. Maintain natural anatomy and movement. Never duplicate the football, limbs or players. Preserve the stadium, goalpost positions and background layout.
+
+FACIAL EXPRESSION: Natural, proud, closed-mouth smile. No speaking, shouting or exaggerated mouth movement.
+
+BRANDING: Preserve existing club and manufacturer logos. No AFL league logo, additional branding, captions, score graphics or watermarks.
