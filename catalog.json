@@ -11,6 +11,12 @@
           "name": "Grand Final — Winning Kick",
           "activeVersion": "v1",
           "enabled": true
+        },
+        {
+          "id": "spectacular-mark",
+          "name": "Spectacular Mark",
+          "activeVersion": "v1",
+          "enabled": true
         }
       ]
     }

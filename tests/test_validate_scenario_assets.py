@@ -18,6 +18,19 @@ class AssetValidationTests(unittest.TestCase):
             release = load_job_release(LocalAssets(ROOT), "local", {**JOB, "team": team["id"]})
             check_prompts(ROOT, release)
 
+    def test_mark_prompts_for_every_team(self):
+        assets = LocalAssets(ROOT)
+        for team in json.loads((ROOT / "sports/afl/teams/v1.json").read_text())["teams"]:
+            job = {**JOB, "scenarioId": "spectacular-mark", "team": team["id"],
+                   "firstName": "Test", "lastName": "Player"}
+            release = load_job_release(assets, "local", job)
+            check_prompts(ROOT, release)
+            for scene in release["video"]["scenes"]:
+                result = render_scene(assets, "local", job, scene["id"])
+                self.assertIn(result["commentary"], result["prompt"])
+                self.assertIn(team["uniformDescription"], result["prompt"])
+                self.assertFalse(result["videoGenerationEnabled"])
+
     def test_bad_payment_gate_is_rejected(self):
         release = load_job_release(LocalAssets(ROOT), "local", JOB)
         release["video"]["requireExplicitPaidAction"] = False

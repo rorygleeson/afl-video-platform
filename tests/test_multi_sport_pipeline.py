@@ -253,8 +253,6 @@ class MultiSportPipelineTests(unittest.TestCase):
         for suffix in ("config.json", "video/config.json"):
             self.s3.put_json("sports/afl/scenarios/grand-final-winning-kick/v1/" + suffix,
                              json.loads((base / suffix).read_text()))
-        self.catalog["sports"][0]["scenarios"].append(
-            {"id": "spectacular-mark", "name": "Spectacular Mark", "activeVersion": "v1", "enabled": True})
         self.catalog["sports"].append({"id": "cricket", "name": "Cricket", "enabled": True,
                                        "scenarios": [{"id": "winning-six", "name": "Winning Six",
                                                       "activeVersion": "v1", "enabled": True}]})

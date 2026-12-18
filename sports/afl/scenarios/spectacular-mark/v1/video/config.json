@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "spectacular-mark",
+  "version": "v1",
+  "videoGenerationEnabled": true,
+  "model": "gemini-omni-1.2-flash",
+  "requireExplicitPaidAction": true,
+  "scenes": [
+    {
+      "id": "scene1",
+      "template": "scene1-video.txt",
+      "durationSeconds": 4,
+      "commentaryTemplate": "Here comes $lastName!"
+    },
+    {
+      "id": "scene2",
+      "template": "scene2-video.txt",
+      "durationSeconds": 8,
+      "commentaryTemplate": "$lastName flies above the pack! What a spectacular mark!"
+    },
+    {
+      "id": "scene3",
+      "template": "scene3-video.txt",
+      "durationSeconds": 5,
+      "commentaryTemplate": "Listen to that roar for $fullName of the $teamName!"
+    }
+  ],
+  "maxPaidScenesPerRequest": 1,
+  "requiredVariables": [
+    "firstName",
+    "lastName",
+    "fullName",
+    "teamName",
+    "guernsey",
+    "commentary"
+  ],
+  "sportId": "afl"
+}

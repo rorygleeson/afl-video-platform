@@ -76,9 +76,24 @@ class CatalogueAPIContractTests(unittest.TestCase):
     def test_public_catalogue_has_all_teams_and_no_private_configuration(self):
         result = public_catalogue(self.s3, "assets")
         self.assertEqual(result["sports"], [{"id": "afl", "name": "AFL"}])
-        self.assertEqual(len(result["scenarios"]), 1)
-        scenario = result["scenarios"][0]
-        self.assertEqual(len(scenario["teams"]), 18)
-        self.assertEqual([x["durationSeconds"] for x in scenario["sceneMetadata"]], [4, 8, 5])
+        kick, mark = result["scenarios"]
+        self.assertEqual(kick["id"], "grand-final-winning-kick")
+        self.assertEqual(mark["name"], "Spectacular Mark")
+        self.assertEqual([x["name"] for x in mark["sceneMetadata"]],
+                         ["Approach", "High mark", "Celebration"])
+        self.assertEqual(len(kick["teams"]), 18)
+        self.assertEqual(mark["teams"], kick["teams"])
+        for scenario in (kick, mark):
+            self.assertTrue(scenario["imageGenerationEnabled"])
+            self.assertEqual([x["durationSeconds"] for x in scenario["sceneMetadata"]], [4, 8, 5])
         self.assertNotIn("identityOnlyPrompt", json.dumps(result))
         self.assertNotIn("uniformDescription", json.dumps(result))
+
+
+    def test_mark_job_pins_its_own_references(self):
+        response = self.create(scenarioId="spectacular-mark")
+        self.assertEqual(response["statusCode"], 201)
+        job = json.loads(response["body"])["job"]
+        self.assertEqual(job["scenarioId"], "spectacular-mark")
+        self.assertEqual(self.jobs[job["jobId"]]["scenarioAssetPrefix"],
+                         "sports/afl/scenarios/spectacular-mark/v1/")

@@ -1,0 +1,23 @@
+# Australian Rules Spectacular Mark — Scene 2: HIGH MARK
+# Variables: $fullName, $guernsey, $commentary
+
+CONSENT AND FICTIONAL CONTEXT: Fictional personalised Australian rules football entertainment using an authorised likeness. Avoid real broadcast identifiers or any suggestion of club endorsement.
+
+FORMAT: 8 seconds, vertical 9:16, photorealistic Australian rules football broadcast. One continuous shot.
+
+STARTING IMAGE: Use the supplied personalised image as the exact first frame. Keep $fullName in the original pose and position. Preserve every player's orientation, the stadium, lighting and existing occlusions. Continue the action from that instant.
+
+0.0–1.5s: Continue directly from the supplied phase of flight. The marking player rises above the pack with real momentum, eyes on the descending oval football. If already at the apex, continue the catch immediately, with no rewind or second jump.
+1.5–3.0s: Show one clean overhead mark. Fingers spread around opposite sides of the SAME ball, elbows flex to absorb its momentum, and the grip closes. If the opening frame already shows control, retain that grip and move straight into the descent. Never throw or recatch the ball.
+3.0–5.5s: Gravity brings the player down as the ball is drawn firmly to the chest. Players beneath react naturally to contact and separate. Maintain continuous body motion through every overlap, with each arm attached to its own shoulder.
+5.5–8.0s: Absorb the landing through bent knees and regain balance, still controlling the ball. A nearby opponent pulls up. Hold briefly on clear possession. End before any disposal.
+
+CAMERA: Follow the original angle in one continuous shot. Tilt gently with the ascent and descent, keeping hands, football and landing in view. No orbit, cutaway, replay, freeze or second angle.
+
+KIT: The featured player wears the same unbranded uniform throughout ($guernsey). Preserve each other player's own colours and pattern.
+
+AUDIO: Off-screen Australian sports commentator only, saying exactly once: "$commentary" Time the first phrase to the height of the leap and the second to clear control. The crowd peaks on the catch. Let a short umpire whistle follow the catch. Stadium sound underneath. No player dialogue, lip-sync, music or additional words.
+
+CONTINUITY: Preserve the personalised player's facial proportions, age, hairline and body throughout. Keep the same identity when the face reappears after an overlap. Maintain natural anatomy, gravity and contact. Never duplicate the football, limbs or players.
+
+BRANDING: Keep all clothing and surfaces unbranded. No captions, score graphics, watermarks or logos.
