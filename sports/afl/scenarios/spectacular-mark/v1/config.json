@@ -35,7 +35,7 @@
       "operation": "image_edit",
       "model": "gemini-3-pro-image",
       "enabled": true,
-      "identityOnlyInstructions": "SCENE 1 — APPROACH. The white, grey or blank head mask in Image 1 is an edit placeholder. Replace it completely with the visible parts of the customer’s head, face, ears and natural hairline from Image 2. Leave no mask pixels or halo. Match the original head scale, orientation, neck boundary, light and shadows. Keep the approaching runner’s exact stride, head tilt and sightline toward the incoming ball. Match the expression of concentration to the pose. Preserve the distance to the pack and the flight of the ball. Do not put a football into the runner’s hands. Keep every other person unchanged. Never rotate the player toward the camera to show more of the face."
+      "identityOnlyInstructions": "SCENE 1 — APPROACH. The white, grey or blank head mask in Image 1 is an edit placeholder. Replace it completely with the visible parts of the customer’s head, face, ears and natural hairline from Image 2. Leave no mask pixels or halo. Match the original head scale, orientation, neck boundary, light and shadows. Keep the approaching runner’s exact stride, head tilt and sightline toward the incoming ball. Match the expression of concentration to the pose. Preserve the distance to the pack and the empty raised hands of the opposition player. The master image contains no visible football; do not introduce one anywhere in the image. Keep every other person unchanged. Never rotate the player toward the camera to show more of the face."
     },
     {
       "id": "scene2",
