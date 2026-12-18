@@ -16,7 +16,7 @@
       "id": "scene2",
       "template": "scene2-video.txt",
       "durationSeconds": 8,
-      "commentaryTemplate": "$lastName flies above the pack! What a spectacular mark!"
+      "commentaryTemplate": "$lastName goes up... OH, WHAT A MARK! An absolute screamer from $lastName!"
     },
     {
       "id": "scene3",
