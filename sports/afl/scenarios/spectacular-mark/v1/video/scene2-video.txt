@@ -7,6 +7,8 @@ FORMAT: 8 seconds, vertical 9:16, photorealistic Australian rules football broad
 
 STARTING IMAGE: Use the supplied personalised image as the exact first frame. Preserve every player's original pose, position, orientation, stadium, lighting and existing occlusions. Continue directly from the existing airborne position. No repeated run-up or second jump.
 
+MANDATORY FOOTBALL CONTINUITY: The starting image already contains one red oval football above and to the right of the featured player's hands. Animate that exact existing object along a single continuous trajectory into his hands. Do not create a new ball at the hands, shoulder, chest or elsewhere. Exactly one football exists in every frame, including during the catch and any occlusion.
+
 PLAYER IDENTIFICATION:
 - The featured player ($fullName) wears $guernsey and is airborne above the opposition player, with his raised knee against the opposition player's back.
 - The opposition player wears the Sydney Swans uniform and faces right, with both hands raised towards the incoming football.
@@ -15,13 +17,13 @@ PLAYER IDENTIFICATION:
 
 ACTION:
 0.0–2.0s: Continue the existing airborne movement in slow motion. The featured player uses his raised knee against the opposition player's upper back for leverage, extending both arms towards the descending football. As the featured player's knee presses against the opposition player's upper back, the opposition player's shoulders and torso are visibly forced downwards and forwards, and his knees flex naturally under the transferred weight. He continues facing right.
-2.0–4.0s: At maximum elevation, the featured player takes one spectacular overhead mark with both hands. Fingers close naturally around opposite sides of the football. The opposition player's body lowers naturally during brief knee contact, with his raised hands below the football. The featured player's upward momentum continues into the catch; do not suspend him on the opponent's back or allow the knee to penetrate the opponent's body. He fails to reach the ball. If the starting image already shows possession, retain the existing grip and continue the action without repeating the catch.
+2.0–4.0s: At maximum elevation, the featured player takes one spectacular overhead mark with both hands. Fingers close naturally around opposite sides of the football. The opposition player's body lowers naturally during brief knee contact, with his raised hands below the football. The featured player's upward momentum continues into the catch; do not suspend him on the opponent's back or allow the knee to penetrate the opponent's body. He fails to reach the ball. The existing airborne football moves directly into his hands; its original airborne position becomes empty as it moves.
 4.0–6.0s: The featured player draws the football securely towards his chest as he descends. His knee separates naturally from the opposition player's back. As the downward pressure is released, the opposition player naturally regains his balance. Synchronise the opposition player's downward movement and recovery with knee contact and weight transfer. No exaggerated collapse, injury or unnatural body movement. Both players maintain realistic anatomy, balance and movement.
 6.0–8.0s: The featured player lands on the grass, bending his knees naturally to absorb the landing. He regains balance while maintaining firm possession of the football. The opposition player does not interfere with possession or celebrate.
 
 END FRAME: The featured player is standing securely on the grass, holding the football firmly. No disposal, bouncing, throwing or kicking.
 
-FOOTBALL: Maintain exactly ONE oval football throughout. Once caught, it remains securely in the featured player's possession. Never duplicate, drop, throw or recatch the football.
+FOOTBALL: Track the same original football continuously from its starting position to the catch and then to the chest. Maintain exactly ONE oval football throughout. Once caught, it remains securely in the featured player's possession. Never duplicate, drop, throw or recatch the football.
 
 CAMERA: Maintain the original viewing angle in one continuous slow-motion shot. Follow the featured player's elevation, catch, descent and landing smoothly. Keep his face, hands and football visible wherever naturally possible. No camera orbit, abrupt zoom, cutaways, replay or change of perspective.
 
