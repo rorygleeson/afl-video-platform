@@ -10,13 +10,13 @@
       "id": "scene1",
       "template": "scene1-video.txt",
       "durationSeconds": 4,
-      "commentaryTemplate": "Looks like an easy mark for Sydney... but here comes $lastName!"
+      "commentaryTemplate": "Here comes $lastName!"
     },
     {
       "id": "scene2",
       "template": "scene2-video.txt",
       "durationSeconds": 8,
-      "commentaryTemplate": "$lastName goes up... OH, WHAT A MARK! An absolute screamer from $lastName!"
+      "commentaryTemplate": "$lastName flies above the pack! What a spectacular mark!"
     },
     {
       "id": "scene3",
