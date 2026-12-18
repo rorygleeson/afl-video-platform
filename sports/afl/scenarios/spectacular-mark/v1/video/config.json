@@ -10,7 +10,7 @@
       "id": "scene1",
       "template": "scene1-video.txt",
       "durationSeconds": 4,
-      "commentaryTemplate": "Here comes $lastName!"
+      "commentaryTemplate": "Looks like an easy mark for Sydney... but here comes $lastName!"
     },
     {
       "id": "scene2",
